@@ -14,14 +14,14 @@ pihand (`ph`) is a profile for [Pi](https://pi.dev/) that keeps Pi's terminal UI
 
 **You need:** Node.js 22.19+, npm, and Bun 1.4.4+ on `PATH`. Python 3.9+ is optional for Python cells. You don't need a separate Pi or OMP install.
 
-Install the `pihand` package from npm. It provides the `ph` command. Keep optional dependencies enabled so npm can select the native Bash addon.
+Install [`pihand` from npm](https://www.npmjs.com/package/pihand) to get the `ph` command. Keep optional dependencies enabled so npm can select the native Bash addon.
 
 ```sh
 npm install --global --include=optional pihand
-ph --help
+ph --version
 ```
 
-Then run `ph` in the project directory. If you already use Pi, `ph` uses the same default profile at `~/.pi/agent/`. Otherwise, use `/login` and `/model` inside the TUI to get started. Pass `--agent-dir <path>` to keep a separate profile.
+Run the same npm command to upgrade. Use `ph --help` to see the available options. Then run `ph` in the project directory. If you already use Pi, `ph` uses the same default profile at `~/.pi/agent/`. Otherwise, use `/login` and `/model` inside the TUI to get started. Pass `--agent-dir <path>` to keep a separate profile.
 
 ```sh
 ph                                       # Open the TUI

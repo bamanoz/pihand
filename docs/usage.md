@@ -2,6 +2,17 @@
 
 [Back to the README](../README.md) · [Pi documentation](https://github.com/earendil-works/pi/tree/v1.9.0/packages/coding-agent/docs)
 
+## Install or upgrade
+
+Install [`pihand` from npm](https://www.npmjs.com/package/pihand) or run the same command to upgrade the CLI and its bundled runtimes:
+
+```sh
+npm install --global --include=optional pihand
+ph --version
+```
+
+See the [README quickstart](../README.md#quickstart) for runtime prerequisites and first launch.
+
 ## Profiles and sessions
 
 `ph` reads the same Pi profile as `pi`: `--agent-dir` overrides `PI_CODING_AGENT_DIR`, which overrides `~/.pi/agent/`. The selected profile supplies provider credentials, settings, extensions, MCP servers, trust decisions, and default session storage. Use `/login` and `/model` or configure a provider in the profile's `models.json`. The former `~/.pihand/agent/` profile is used only if you select it explicitly. Nothing is copied or merged.
@@ -52,7 +63,7 @@ The existing Eval renderer shows `codemode · JavaScript` or `codemode · Python
 ## Skills, extensions, and MCP
 
 - **Skills:** Pi loads profile skills from `<agent-dir>/skills/` and `~/.agents/skills/`. In trusted projects it also searches the working directory's `.pi/skills/` and `.agents/skills/` up to the Git root (filesystem root outside Git). Settings, packages, `--skill <path>`, and `--no-skills` are native Pi controls. Eligible skills expose names, descriptions, and paths to the model, not bodies until requested. Use `/skill:<name>` to invoke a loaded skill explicitly.
-- **Extensions:** Put personal extensions in `<agent-dir>/extensions/` and project extensions in `.pi/extensions/`, or register them in Pi's `settings.json`. Use `ph -e ./extension.ts` for one run and `/reload` to reload. Use `ph install <source>` for local, npm, or Git Pi packages; `--local` registers the package in the project. Manage packages with `ph list`, `ph config`, `ph remove <source>`, and `ph update --extensions`. Reinstall the local pihand tarball to update bundled runtime versions.
+- **Extensions:** Put personal extensions in `<agent-dir>/extensions/` and project extensions in `.pi/extensions/`, or register them in Pi's `settings.json`. Use `ph -e ./extension.ts` for one run and `/reload` to reload. Use `ph install <source>` for local, npm, or Git Pi packages; `--local` registers the package in the project. Manage packages with `ph list`, `ph config`, `ph remove <source>`, and `ph update --extensions`. To update `ph` itself and its bundled runtimes, [upgrade pihand from npm](#install-or-upgrade).
 - **MCP:** Register stdio with `ph mcp add <name> -- <command> [args...]` or Streamable HTTP with `ph mcp add <name> --url <url>`. Both write to `<agent-dir>/mcp.json` by default; `--local` writes `.pi/mcp.json`, which Pi reads in trusted projects. You can also edit `mcpServers` directly. Check connections with `ph mcp list` or `/mcp`. Permitted tools are callable inside Codemode. MCP exposure still controls direct declarations in `on`; `only` hides direct tools callable from cells. The MCP result envelope, including `result.structuredContent`, remains available.
 
 Pi's native project trust governs project extensions, packages, and MCP. Use `/trust` for saved trust decisions or `--approve` / `--no-approve` for a single run. MCP calls do not prompt for approval by default: you can disable a server with `enabled: false`, configure visibility with `exposure: "hidden"` and `toolExposure`, or use a Pi `tool_call` hook to block or confirm specific nested calls. None of these settings restrict direct filesystem or network access from Bash or Codemode.
