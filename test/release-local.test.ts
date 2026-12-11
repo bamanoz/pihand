@@ -11,7 +11,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const script = fileURLToPath(new URL('../../scripts/release-local.mjs', import.meta.url));
 const cc = fileURLToPath(new URL('../../../cc/', import.meta.url));
 
-async function repoFixture(t: TestContext, lockVersion = '0.1.1') {
+const publicConfig = { registry: 'https://registry.npmjs.org/', access: 'public' };
+
+async function repoFixture(t: TestContext, lockVersion = '0.1.1', publication?: { registry: string; access: string }) {
   const base = process.env.PIHAND_TEST_TMPDIR ?? (existsSync(join(cc, 'cc.yaml')) ? cc : tmpdir());
   const root = await realpath(await mkdtemp(join(base, '.pihand-release-test-')));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -22,16 +24,21 @@ async function repoFixture(t: TestContext, lockVersion = '0.1.1') {
   const env = { PATH: [bin, dirname(process.execPath), process.env.PATH].join(delimiter), HOME: root,
     GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
   const git = (...args: string[]) => execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-  const packageText = JSON.stringify({ name: 'pihand', version: '0.1.1', private: true, bin: { ph: 'dist/bin/pihand.js' } });
+  const packageText = JSON.stringify({ name: 'pihand', version: '0.1.1', private: !publication,
+    ...(publication ? { license: 'MIT', publishConfig: publication } : {}), bin: { ph: 'dist/bin/pihand.js' } });
   await writeFile(join(cwd, 'package.json'), packageText);
   await writeFile(join(cwd, 'package-lock.json'), JSON.stringify({ name: 'pihand', version: lockVersion,
-    lockfileVersion: 3, packages: { '': { name: 'pihand', version: lockVersion } } }));
+    lockfileVersion: 3, packages: { '': { name: 'pihand', version: lockVersion, ...(publication ? { license: 'MIT' } : {}) } } }));
   await writeFile(join(cwd, 'source.txt'), 'committed input\n');
   await writeFile(join(cwd, '.gitignore'), 'ignored.txt\n');
   git('init', '-q');
   git('config', 'user.name', 'Release fixture');
   git('config', 'user.email', 'fixture@example.invalid');
   git('add', 'package.json', 'package-lock.json', 'source.txt', '.gitignore');
+  if (publication) {
+    await writeFile(join(cwd, 'LICENSE'), 'MIT fixture license text\n');
+    git('add', 'LICENSE');
+  }
   git('commit', '-qm', 'Fixture');
   const run = (tagged = true, controlled = false) => {
     const args = ['--output', output, ...(tagged ? ['--tag'] : [])];
@@ -40,7 +47,7 @@ async function repoFixture(t: TestContext, lockVersion = '0.1.1') {
       'process.exitCode = await release(' + JSON.stringify(args) + ', { host: "darwin", freeBytes: async () => 4 * 1024 ** 3 });'] : [script, ...args],
     { cwd, env, encoding: 'utf8', timeout: 25_000 });
   };
-  return { cwd, output, bin, git, run, packageText };
+  return { cwd, output, bin, git, run, packageText, npmTrace: join(root, 'npm-commands') };
 }
 
 function signals(stderr: string) {
@@ -91,10 +98,11 @@ test('release refuses mismatched metadata and preserves existing tags and output
   assert.equal(f.git('tag', '--list'), '');
 });
 
-async function fixtureTools(f: Awaited<ReturnType<typeof repoFixture>>, fail = false) {
+async function fixtureTools(f: Awaited<ReturnType<typeof repoFixture>>, fail = false, packedManifestOverride?: string) {
   const add = (name: string, body: string) => writeFile(join(f.bin, name), '#!/bin/sh\nset -eu\n' + body + '\n', { mode: 0o755 });
   await Promise.all([add('bun', 'printf "1.4.4\\n"'), add('python3', 'printf "Python 3.13.7\\n"'), add('expect', 'printf "expect version 5.45.4\\n"')]);
-  await add('npm', String.raw`
+  const shellLiteral = (value: string) => "'" + value.replaceAll("'", "'\"'\"'") + "'";
+  await add('npm', `printf '%s\\n' "$1" >> ${shellLiteral(f.npmTrace)}\n` + String.raw`
 case "$1" in
   --version) printf '11.0.0\n';;
   ci)
@@ -105,11 +113,14 @@ case "$1" in
   run) case "$2" in test|spec:validate|spec:verify|spec:runner-test) :;; *) exit 9;; esac;;
   pack)
     test "$2" = '--json'; test "$3" = '--pack-destination'; mkdir -p package/dist/bin
-    cp package.json package/package.json
+    ${packedManifestOverride === undefined ? 'cp package.json package/package.json' :
+      "printf '%s' " + shellLiteral(packedManifestOverride) + ' > package/package.json'}
+    license_row=''
+    if test -f LICENSE; then cp LICENSE package/LICENSE; license_row=',{"path":"LICENSE"}'; fi
     printf '%s\n' '#!/bin/sh' 'case "$1" in --version|-v) echo 0.1.1;; --help) echo "ph - pihand";; *) exit 8;; esac' > package/dist/bin/pihand.js
     chmod +x package/dist/bin/pihand.js
     tar -cf "$4/pihand-0.1.1.tgz" package
-    printf '%s\n' '[{"name":"pihand","version":"0.1.1","filename":"pihand-0.1.1.tgz","files":[{"path":"dist/bin/pihand.js"}]}]'
+    printf '%s%s%s\n' '[{"name":"pihand","version":"0.1.1","filename":"pihand-0.1.1.tgz","files":[{"path":"dist/bin/pihand.js"}' "$license_row" ']}]'
     ;;
   install)
     test "$2" = '--global'; test "$3" = '--prefix'; test "$5" = '--include=optional'; test ! -e node_modules
@@ -156,4 +167,50 @@ test('an installation failure discards the unverified artifact and leaves Git un
   assert.equal(log.outcome, 'error');
   assert.deepEqual(await readdir(f.output), []);
   assert.equal(f.git('tag', '--list'), '');
+});
+
+
+test('PH-22 public npm candidate is verified without publishing or tagging', async t => {
+  const f = await repoFixture(t, '0.1.1', publicConfig);
+  await fixtureTools(f);
+  const result = f.run(false, true);
+  assert.equal(result.status, 0, result.stderr);
+  const receipt = JSON.parse(result.stdout);
+  const dest = join(f.output, 'pihand-0.1.1');
+  assert.equal(receipt.artifact, join(dest, 'pihand-0.1.1.tgz'));
+  const digest = createHash('sha256').update(await readFile(receipt.artifact)).digest('hex');
+  const artifactFile = (name: string) => execFileSync('tar', ['-xOf', receipt.artifact, 'package/' + name], { encoding: 'utf8' });
+  assert.deepEqual(JSON.parse(artifactFile('package.json')), {
+    name: 'pihand', version: '0.1.1', private: false, license: 'MIT',
+    publishConfig: publicConfig, bin: { ph: 'dist/bin/pihand.js' },
+  });
+  assert.equal(artifactFile('LICENSE'), 'MIT fixture license text\n');
+  const provenance = JSON.parse(await readFile(join(dest, 'release.json'), 'utf8'));
+  assert.equal(provenance.commit, f.git('rev-parse', 'HEAD'));
+  assert.equal(provenance.sha256, digest);
+  assert.equal(receipt.sha256, digest);
+  assert.equal(receipt.tag, null);
+  assert.equal(f.git('tag', '--list'), '');
+  assert.deepEqual((await readFile(f.npmTrace, 'utf8')).trim().split('\n'),
+    ['--version', 'ci', 'run', 'run', 'run', 'run', 'pack', 'install']);
+  assert.deepEqual(await readdir(f.output), ['pihand-0.1.1']);
+});
+
+test('release refuses an invalid public registry and drift in packed public metadata', async t => {
+  const invalid = await repoFixture(t, '0.1.1', { ...publicConfig, registry: 'https://example.invalid/' });
+  const denied = invalid.run(false, true);
+  assert.equal(denied.status, 1, denied.stderr);
+  assert.equal(signals(denied.stderr)[0].reason, 'publication_metadata');
+  assert.deepEqual(await readdir(invalid.output), []);
+  assert.equal(invalid.git('tag', '--list'), '');
+
+  const drift = await repoFixture(t, '0.1.1', publicConfig);
+  await fixtureTools(drift, false, JSON.stringify({ ...JSON.parse(drift.packageText), license: 'UNLICENSED' }));
+  const rejected = drift.run(false, true);
+  assert.equal(rejected.status, 1, rejected.stderr);
+  const log = signals(rejected.stderr).filter(r => r.signal === 'log').at(-1);
+  assert.equal(log.stage, 'pack');
+  assert.equal(log.reason, 'publication_metadata');
+  assert.deepEqual(await readdir(drift.output), []);
+  assert.equal(drift.git('tag', '--list'), '');
 });

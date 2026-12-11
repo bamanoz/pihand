@@ -1,7 +1,12 @@
 {
   "name": "pihand",
-  "version": "0.1.1",
-  "private": true,
+  "version": "0.1.2",
+  "private": false,
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
   "description": "A small Freehand-style profile for Pi",
   "type": "module",
   "bin": {

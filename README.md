@@ -14,16 +14,14 @@ pihand (`ph`) is a profile for [Pi](https://pi.dev/) that keeps Pi's terminal UI
 
 **You need:** Node.js 22.19+, npm, and Bun 1.4.4+ on `PATH`. Python 3.9+ is optional for Python cells. You don't need a separate Pi or OMP install.
 
-Build and install from this checkout. Keep optional dependencies enabled so npm can select the native Bash addon.
+Install the `pihand` package from npm. It provides the `ph` command. Keep optional dependencies enabled so npm can select the native Bash addon.
 
 ```sh
-npm ci --include=optional
-npm pack
-npm install --global --include=optional ./pihand-0.1.1.tgz
+npm install --global --include=optional pihand
 ph --help
 ```
 
-Use the filename printed by `npm pack` if the version differs. Then run `ph` in the project directory. If you already use Pi, `ph` uses the same default profile at `~/.pi/agent/`. Otherwise, use `/login` and `/model` inside the TUI to get started. Pass `--agent-dir <path>` to keep a separate profile.
+Then run `ph` in the project directory. If you already use Pi, `ph` uses the same default profile at `~/.pi/agent/`. Otherwise, use `/login` and `/model` inside the TUI to get started. Pass `--agent-dir <path>` to keep a separate profile.
 
 ```sh
 ph                                       # Open the TUI
@@ -46,6 +44,8 @@ The Bash and Eval runtimes come from [Oh My Pi](https://github.com/can1357/oh-my
 
 ## Development
 
+To install from a source checkout instead, run `npm ci --include=optional`, then `npm pack`, then install the printed tarball with `npm install --global --include=optional ./<tarball>`.
+
 ```sh
 npm test                # Build and run the test suite
 npm run spec:validate   # Validate OpenSpec and resolve Focused Spec bindings
@@ -54,4 +54,8 @@ npm run spec:verify     # Build and run the bound evidence
 
 See the [current specifications](openspec/specs/) and the [OpenSpec + Focused Spec workflow](openspec/README.md).
 
-For versioned local tarballs and Git tags, see [Releasing](docs/releasing.md).
+For local tarballs and public npm releases, see [Releasing](docs/releasing.md) in the source checkout.
+
+## License
+
+[MIT](LICENSE).

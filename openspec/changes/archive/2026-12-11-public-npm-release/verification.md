@@ -1,0 +1,11 @@
+# Local verification of the public npm candidate
+
+- The operator approved `pihand@0.1.2` under MIT and asked to be named in the notice; this uses the established project author spelling `ValerySidorin`. The public registry CLI identity was `bamanoz`. The exact public package lookup returned 404 before release; neither that nor identity alone proves publication rights.
+- Public stable versions were Pi agent/TUI 1.9.1 and OMP agent/natives 19.5.1. Retained the already approved Pi agent/TUI 1.9.0 and OMP agent/natives 19.5.0 for this delivery-only change. Pi 1.9.1 previously failed eight PTY cases; OMP 19.5.1 was not compatibility-tested as part of this release. TypeBox and all locked runtime resolution entries remain unchanged.
+- macOS arm64, Node 26.8.1, npm 11.19.0 and Bun 1.4.4. Two bounded registry-fed installs stalled on the macOS arm64 native addon; the official tarball fetched independently matched its locked SHA-512, and the fresh isolated installation with optional dependencies then passed using the populated disposable npm cache. The primary checkout's existing dependencies were not changed.
+- In the isolated candidate (excluding the unrelated `terminal-completion-notifications` change): strict OpenSpec passed (8/8 items), Focused Spec strict resolved 25 exact selectors, Node passed 34/34 and the runner self-test passed 1/1. The public metadata and pack-drift refusal cases are in `test/release-local.test.ts`.
+- Working-scope `PH-22.public-candidate` passed. Disabling explicit public mode in the disposable copy made the exact selected test fail at the release-exit assertion with `Invalid public npm release metadata.` Restored byte-identical source with `cmp` and reran the same occurrence: passed. This fixture checks the actual local pipeline with tool doubles, not npm authentication or a real upload.
+
+- After OpenSpec archive, moved only `PH-22.public-candidate` into `current` with its exact selector unchanged. Strict validation passed all seven current OpenSpec capabilities and 25 resolved Focused Spec enrollments. `npm run spec:verify` executed 25/25 scenarios without skips or failures.
+
+The real local tarball, authenticated publication and anonymous consumer smoke are separate post-archive gates; their outcomes belong in the local release receipt and CC handoff.

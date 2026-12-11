@@ -1,6 +1,6 @@
-# Local releases
+# Releases
 
-pihand is a private npm package. This pipeline runs on demand on a macOS release host; it needs no GitHub Actions, hosted CI, remote, or publishing credentials.
+The local pipeline runs on demand on a macOS release host. It verifies private and explicitly configured public candidates; it needs no CI, Git remote, or publishing credentials. Publication is a separate operator action. Release 0.1.1 remains private.
 
 ## Prepare a revision
 
@@ -17,10 +17,19 @@ From a clean source checkout of the reviewed commit, choose an existing, operato
 npm run release:local -- --output /path/to/local-releases --tag
 ```
 
-Omit `--tag` to produce only the local artifact. The script stages the exact HEAD, runs the Node suite, OpenSpec and Focused Spec checks, builds one tarball, and installs those bytes into an empty temporary npm prefix. It checks the installed version, native help, and a scripted provider turn using Bash and Codemode. It does not replace the system installation, push, publish, or sign anything.
+Omit `--tag` when preparing a public npm release or when only a local artifact is wanted. The script stages the exact HEAD, runs the Node suite, OpenSpec and Focused Spec checks, builds one tarball, and installs those bytes into an empty temporary npm prefix. It checks the installed version, native help, and a scripted provider turn using Bash and Codemode. It does not replace the system installation, push, publish, or sign anything.
 
 The versioned directory contains the tarball, `SHA256SUMS`, and `release.json` with the source commit, package identity, host and toolchain, and dependency pins. The optional annotated `v<version>` tag points to that commit and includes the archive's SHA-256. Keep the artifact and its checksum together. Independently check the checksum from inside the versioned directory before using the artifact. An existing artifact or tag is never intentionally replaced. If tagging fails after verification, keep the verified untagged artifact and inspect the failure before deciding whether to tag the recorded commit.
 
 The release script writes stage timings, count, traces, and outcome logs as JSON lines on stderr, with command failure details separate from the structured records. Its success receipt is one JSON line on stdout (npm may precede it with a lifecycle banner). For the version flags themselves, `PIHAND_DIAGNOSTICS=1` enables stderr diagnostics without changing stdout.
+
+## Publish to public npm
+
+1. Verify the exact local tarball against `SHA256SUMS` and `release.json` from the clean release commit. Check that the package is `pihand`, installs only `ph`, declares MIT and contains the approved `LICENSE`, and contains no unexpected files or private data. Confirm the release and the right to distribute those bytes. Do not rebuild the tarball after these checks.
+2. Verify `npm whoami --registry=https://registry.npmjs.org/` identifies the authorized publisher, then check the public name and exact version. Browser sign-in alone does not authenticate the CLI. Use npm's official web login when needed, and complete any publish-time 2FA with npm. Do not paste credentials in chat or save them in the checkout or release directory. A public 404 is not proof of availability or publish rights.
+3. Dry-run, then publish the exact tarball with `npm publish <tarball> --registry=https://registry.npmjs.org/ --access public --tag latest`. A dry run does not establish registry authorization. On an uncertain response, look up the exact version and compare its integrity before retrying the write.
+4. From a fresh environment without npm credentials, confirm `latest`, the exact version, MIT metadata, and the downloaded tarball's digest. Install by package name and version into an empty temporary prefix with optional dependencies. Check both version flags, native help and the installed Bash/JavaScript Eval loopback fixture. Record the results locally. Only then create the annotated release tag on the verified commit with the digest. Do not replace the system installation.
+
+## Recover from interruption
 
 After interruption, check only the release output directory for `.pihand-release-lock-<version>/owner.json` and its recorded `.pihand-release-*` staging directory. Confirm the owner PID and child processes have exited and the paths are inside the selected directory before removing leftovers. If the lock record is missing or stale, do not guess ownership or remove another runner's files. Never prune existing dependency caches or touch a verified artifact to clear staging.

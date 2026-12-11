@@ -72,3 +72,6 @@ scopes:
     PH-20.dirty-denial:
       evidence:
         - "node-test::test/release-local.test.ts::PH-20 dirty source cannot produce a local release or tag"
+    PH-22.public-candidate:
+      evidence:
+        - "node-test::test/release-local.test.ts::PH-22 public npm candidate is verified without publishing or tagging"

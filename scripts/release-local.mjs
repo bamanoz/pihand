@@ -6,6 +6,10 @@ import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const GiB = 1024 ** 3;
+const publicRegistry = 'https://registry.npmjs.org/';
+const publicPackage = manifest => manifest.private === false && manifest.license === 'MIT' &&
+  manifest.publishConfig?.registry === publicRegistry && manifest.publishConfig?.access === 'public' &&
+  Object.keys(manifest.publishConfig).length === 2;
 // Stable releases and SemVer prereleases; build metadata is not a release identity.
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?$/;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -102,9 +106,12 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     const manifest = await json(join(repo, 'package.json'));
     const lf = await json(join(repo, 'package-lock.json'));
     const version = manifest.version;
-    if (manifest.name !== 'pihand' || manifest.private !== true || typeof version !== 'string' ||
+    if (manifest.name !== 'pihand' || typeof version !== 'string' ||
       version.trim() !== version || !semver.test(version) || version !== lf.version || version !== lf.packages?.['']?.version ||
       lf.packages?.['']?.name !== manifest.name) refuse('manifest_version', 'Invalid or mismatched package and lockfile versions.');
+    const isPublic = publicPackage(manifest);
+    if (manifest.private !== true && (!isPublic || lf.packages[''].license !== manifest.license))
+      refuse('publication_metadata', 'Invalid public npm release metadata.');
     const tag = 'v' + version, dest = join(output, 'pihand-' + version);
     const tagExists = async () => (await git(['show-ref', '--verify', '--quiet', 'refs/tags/' + tag], { allowFailure: true })).code === 0;
     if (await tagExists()) refuse('tag_exists', 'That version tag already exists.');
@@ -125,7 +132,7 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     const env = { ...plain, HOME: home, USERPROFILE: home, TMPDIR: tmp, TMP: tmp, TEMP: tmp,
       XDG_CACHE_HOME: join(home, '.cache'), XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, '.local', 'share'),
       PI_OFFLINE: '1', OPENSPEC_TELEMETRY: '0', PIHAND_TEST_TMPDIR: tmp, npm_config_cache: cache, npm_config_userconfig: join(home, '.npmrc'),
-      npm_config_globalconfig: join(home, 'global.npmrc'), npm_config_registry: 'https://registry.npmjs.org/',
+      npm_config_globalconfig: join(home, 'global.npmrc'), npm_config_registry: publicRegistry,
       npm_config_audit: 'false', npm_config_fund: 'false', npm_config_update_notifier: 'false', npm_config_progress: 'false' };
     const cmd = (command, args, opts) => run(command, args, source, env, opts);
     const npm = (args, opts) => cmd('npm', args, opts);
@@ -161,9 +168,12 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     const tarball = join(bundle, tarName);
     const digest = await sha(tarball);
     const packaged = JSON.parse((await cmd('tar', ['-xOf', tarball, 'package/package.json'])).out);
-    if (packaged.name !== 'pihand' || packaged.version !== version || packaged.private !== true ||
+    if (packaged.name !== 'pihand' || packaged.version !== version ||
       Object.keys(packaged.bin ?? {}).length !== 1 || packaged.bin?.ph !== 'dist/bin/pihand.js' ||
       !packed[0].files?.some(file => file.path === packaged.bin.ph)) refuse('artifact_identity', 'The archive must install only ph.');
+
+    if (isPublic ? (!publicPackage(packaged) || !packed[0].files.some(file => file.path === 'LICENSE')) : packaged.private !== true)
+      refuse('publication_metadata', 'Packed publication metadata or license does not match the release.');
 
     next('install_smoke');
     // The installed smoke loads only built-in Node modules and the compiled local fixture.
