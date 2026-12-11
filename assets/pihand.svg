@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="320" viewBox="0 0 120 40" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-labelledby="title desc">
+  <title id="title">pihand</title>
+  <desc id="desc">The gold p and h from the terminal icon appear among white block letters inside a thick rectangular gold frame.</desc>
+  <rect width="120" height="40" fill="#e6a23c"/>
+  <rect x="3" y="3" width="114" height="34" fill="#14120e"/>
+  <path fill="#e6a23c" d="M14 12h8v4h-8z M14 16h4v4h-4z M22 16h4v4h-4z M14 20h8v4h-8z M14 24h4v4h-4z M14 28h4v4h-4z M46 8h4v4h-4z M46 12h4v4h-4z M46 16h12v4h-12z M46 20h4v4h-4z M54 20h4v4h-4z M46 24h4v4h-4z"/>
+  <path fill="#ffffff" d="M34 8h4v4h-4z M34 16h4v4h-4z M34 20h4v4h-4z M34 24h4v4h-4z M62 12h12v4h-12z M70 16h4v4h-4z M62 20h4v4h-4z M70 20h4v4h-4z M62 24h12v4h-12z M78 12h12v4h-12z M78 16h4v4h-4z M86 16h4v4h-4z M78 20h4v4h-4z M86 20h4v4h-4z M78 24h4v4h-4z M86 24h4v4h-4z M102 8h4v4h-4z M102 12h4v4h-4z M94 16h12v4h-12z M94 20h4v4h-4z M102 20h4v4h-4z M94 24h12v4h-12z"/>
+</svg>

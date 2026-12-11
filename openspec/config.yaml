@@ -1,0 +1,10 @@
+schema: spec-driven
+
+context: |
+  Write artifacts in English. pihand is a TypeScript Pi profile delivered locally as ph.
+  Keep each established PH-NN requirement ID stable. Scope new scenarios to observable outcomes.
+  Preserve Focused Spec scenario IDs and scope-local evidence. See openspec/README.md.
+
+rules:
+  tasks:
+    - Include native validation, exact evidence execution and final-scope verification after archive.

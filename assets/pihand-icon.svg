@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 32 32" shape-rendering="crispEdges" role="img" aria-labelledby="title desc">
+  <title id="title">pihand icon</title>
+  <desc id="desc">Gold ph terminal mark in a thick square pixel frame.</desc>
+  <rect x="0" y="0" width="32" height="32" fill="#e6a23c"/>
+  <rect x="3" y="3" width="26" height="26" fill="#14120e"/>
+  <path fill="#e6a23c" d="M17 10h2v2h-2z M9 12h4v2h-4z M17 12h2v2h-2z M9 14h2v2h-2z M13 14h2v2h-2z M17 14h6v2h-6z M9 16h4v2h-4z M17 16h2v2h-2z M21 16h2v2h-2z M9 18h2v2h-2z M17 18h2v2h-2z M9 20h2v2h-2z"/>
+</svg>

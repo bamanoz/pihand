@@ -1,0 +1,66 @@
+# Using pihand
+
+[Back to the README](../README.md) · [Pi documentation](https://github.com/earendil-works/pi/tree/v1.9.0/packages/coding-agent/docs)
+
+## Profiles and sessions
+
+`ph` reads the same Pi profile as `pi`: `--agent-dir` overrides `PI_CODING_AGENT_DIR`, which overrides `~/.pi/agent/`. The selected profile supplies provider credentials, settings, extensions, MCP servers, trust decisions, and default session storage. Use `/login` and `/model` or configure a provider in the profile's `models.json`. The former `~/.pihand/agent/` profile is used only if you select it explicitly. Nothing is copied or merged.
+
+| Command | Use it to |
+| --- | --- |
+| `ph --continue` | Continue the latest session for the current directory. |
+| `ph --resume` | Pick a saved session. |
+| `ph --session <path-or-id>` | Open a specific session. |
+| `ph --agent-dir <path>` | Use a separate Pi profile. |
+| `ph --no-context-files` | Leave out Pi-discovered `AGENTS.md` and `CLAUDE.md`. |
+
+Pi's session-directory overrides still apply. Pi can read the project's `sessionDir` setting before trust is resolved; this does not authorize project code. Shell variables and language bindings are live process state, not session history. Reopening a session created with `codemode` retains its conversation, committed context edits, and tool display details, not the workers. Start a new session rather than reopening a pre-change `eval` session; there is no migration or alias.
+
+## Bash and Codemode
+
+By default the model sees `bash` and `codemode`. These are model tools, not shell subcommands. The Codemode parameters are `{ language, code, title?, timeout? }` with `language` set to `js` or `py`. pihand replaces Pi's stock QuickJS tool; it shares Pi's activation and presentation settings, not its script format, globals, or sandbox. `codemode.inlineBudget` is not used by pihand.
+
+Set `codemode.mode` in the selected Pi profile's `settings.json` (normally `~/.pi/agent/settings.json`) or a trusted project's `.pi/settings.json`:
+
+```json
+{
+  "codemode": { "mode": "only" }
+}
+```
+
+`on` (the default) keeps active direct tools visible. `only` hides active tools that Codemode can call; with the default selection the model sees only `codemode`, and `sh()` still uses the same Bash. Model-only tools are not moved into Codemode. Use `/reload` in the TUI to reload the setting.
+
+`defaultTools` selects which tools start active. Plain lists replace the selection (for example `["bash"]`); a list of `+name` / `-name` entries modifies the inherited selection. `ph` uses `bash` and `codemode` as its fallback. `--tools` and `--exclude-tools` use Pi's native CLI precedence. To hard-disable Codemode for one launch, use `ph --exclude-tools codemode`. To keep it off in a profile, explicitly drop it from the selection (for example `"defaultTools": ["-codemode"]`) and set `"autoEnableCodemode": false` beside `mcpServers` in `mcp.json`. The latter alone does not turn off a manually selected or default-active Codemode. Changes to the startup selection are clearest in a fresh session; Pi `/reload` does not deactivate tools merely removed from defaults. `context_memory` requires an active Codemode; Pi's automatic compaction still runs without it.
+
+| Surface | State and behavior |
+| --- | --- |
+| `bash` | Functions, aliases, variables, and shell options persist across calls. Each command starts in the session working directory, so `cd` lasts only for that command. Nonzero exit reports status; timeout or cancellation resets the shell. |
+| JavaScript cell | Retains bindings across cells. Supports top-level `await`. Use `await sh(command)` to use the same Bash shell as direct `bash` calls. |
+| Python cell | Retains separate bindings, supports top-level `await`, and displays printed text and the final expression. Use synchronous `sh(command)` for the shared Bash shell. Requires Python 3.9+ discoverable by OMP on the system or in a virtual environment. pihand does not provision it. |
+
+Both Codemode languages can use `await api()` to list callable tools, `await api(name)` to inspect a schema, and `await tool.name(args)` to call a tool. Pi still validates nested calls and applies its normal hooks and access checks. Timeout or cancellation resets the affected language runtime, not the other language or an idle Bash shell. If an active Bash call was also cancelled, the shell resets too.
+
+For example, a JavaScript cell can inspect its callable tools and use the shared shell in one step:
+
+```js
+print(await api());
+print(await sh("pwd"));
+```
+
+The existing Eval renderer shows `codemode · JavaScript` or `codemode · Python`, with language, title, source, nested calls and statuses, output, and elapsed time. Press `Ctrl+O` with Pi's default bindings to expand the preview. The row does not duplicate nested arguments or results; text printed by the cell is still visible.
+
+## Skills, extensions, and MCP
+
+- **Skills:** Pi loads profile skills from `<agent-dir>/skills/` and `~/.agents/skills/`. In trusted projects it also searches the working directory's `.pi/skills/` and `.agents/skills/` up to the Git root (filesystem root outside Git). Settings, packages, `--skill <path>`, and `--no-skills` are native Pi controls. Eligible skills expose names, descriptions, and paths to the model, not bodies until requested. Use `/skill:<name>` to invoke a loaded skill explicitly.
+- **Extensions:** Put personal extensions in `<agent-dir>/extensions/` and project extensions in `.pi/extensions/`, or register them in Pi's `settings.json`. Use `ph -e ./extension.ts` for one run and `/reload` to reload. Use `ph install <source>` for local, npm, or Git Pi packages; `--local` registers the package in the project. Manage packages with `ph list`, `ph config`, `ph remove <source>`, and `ph update --extensions`. Reinstall the local pihand tarball to update bundled runtime versions.
+- **MCP:** Register stdio with `ph mcp add <name> -- <command> [args...]` or Streamable HTTP with `ph mcp add <name> --url <url>`. Both write to `<agent-dir>/mcp.json` by default; `--local` writes `.pi/mcp.json`, which Pi reads in trusted projects. You can also edit `mcpServers` directly. Check connections with `ph mcp list` or `/mcp`. Permitted tools are callable inside Codemode. MCP exposure still controls direct declarations in `on`; `only` hides direct tools callable from cells. The MCP result envelope, including `result.structuredContent`, remains available.
+
+Pi's native project trust governs project extensions, packages, and MCP. Use `/trust` for saved trust decisions or `--approve` / `--no-approve` for a single run. MCP calls do not prompt for approval by default: you can disable a server with `enabled: false`, configure visibility with `exposure: "hidden"` and `toolExposure`, or use a Pi `tool_call` hook to block or confirm specific nested calls. None of these settings restrict direct filesystem or network access from Bash or Codemode.
+
+Extensions that require direct provider tool declarations, replace the system prompt or provider payload, or override pihand's tools or compaction may not be compatible. Automatic prompt-template loading is disabled; Pi's context-file and skill discovery remain available.
+
+## Context and diagnostics
+
+The model can use `context_memory` inside Codemode to replace one bulky earlier tool result or submit a checkpoint for the next request. Edits take effect only after the parent cell succeeds and do not rewrite raw session history. The model sees a fresh context and usage meter on ordinary requests; Pi still handles automatic compaction and recoverable context overflow.
+
+Set `PIHAND_DIAGNOSTICS=1` for structured diagnostic events on stderr. `extension.profile_check` records the effective `codemode_mode`, `codemode_active`, and `bash_direct`; the existing `eval.run` operation records cell outcomes and timing. pihand does not export telemetry. This does not change what you choose to send to a configured model provider.

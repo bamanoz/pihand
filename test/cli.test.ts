@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { copyFile, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fixture, text, toolCall } from './fixture-provider.js';
+
+test('PH-01 top-level help uses ph and preserves the Pi profile override', async (t) => {
+  const f = await fixture(t);
+  const run = await f.command(['--help']);
+  assert.equal(run.code, 0, run.stderr);
+  assert.match(run.stdout, /^ph - pihand\b/m);
+  assert.match(run.stdout, /^  ph \[options\]/m);
+  assert.match(run.stdout, /^  ph mcp <command>/m);
+  assert.match(run.stdout, /PI_CODING_AGENT_DIR/);
+  assert.doesNotMatch(run.stdout, /^  (?:pi|pihand) \[options\]/m);
+});
+
+const manifest = async () => JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+
+test('PH-19 both version flags print the package version without Bun', async (t) => {
+  const f = await fixture(t);
+  const path = join(f.root, 'only-node');
+  await mkdir(path);
+  await symlink(process.execPath, join(path, 'node'));
+  const expected = (await manifest()).version;
+  for (const flag of ['--version', '-v']) {
+    const run = await f.command([flag], { env: { PATH: path } });
+    assert.equal(run.code, 0, run.stderr);
+    assert.equal(run.stdout, expected + '\n');
+    assert.equal(run.stderr, '');
+  }
+  assert.equal(f.requests.length, 0);
+});
+
+function assertVersionSignals(stderr: string, outcome: 'success' | 'error') {
+  const records = stderr.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
+  assert.deepEqual(records.map(r => r.signal), ['span', 'metric', 'metric', 'log']);
+  assert.equal(new Set(records.map(r => r.run_id)).size, 1);
+  assert.equal(new Set(records.map(r => r.operation_id)).size, 1);
+  for (const r of records) {
+    assert.equal(r.operation, 'cli.version');
+    assert.equal(r.outcome, outcome);
+    assert.ok(Object.keys(r).every(field => [
+      'signal', 'operation', 'run_id', 'operation_id', 'outcome', 'reason', 'duration_ms', 'name', 'value', 'event',
+    ].includes(field)));
+  }
+  assert.ok(records[0].duration_ms >= 0);
+  assert.equal(records[1].name, 'pihand_operations_total');
+  assert.equal(records[1].value, 1);
+  assert.equal(records[2].name, 'pihand_operation_duration_ms');
+  assert.equal(records[2].value, records[0].duration_ms);
+  assert.equal(records[3].event, 'operation_finished');
+  if (outcome === 'error') assert.equal(records[3].reason, 'invalid_manifest');
+}
+
+test('version diagnostics stay on stderr and correlate successful outcomes', async (t) => {
+  const f = await fixture(t);
+  const run = await f.command(['--version'], { env: { PIHAND_DIAGNOSTICS: '1' } });
+  assert.equal(run.code, 0, run.stderr);
+  assert.equal(run.stdout, (await manifest()).version + '\n');
+  assertVersionSignals(run.stderr, 'success');
+});
+
+test('version diagnoses invalid package identity without leaking the manifest', async (t) => {
+  const f = await fixture(t);
+  const token = 'PRIVATE_VERSION_SENTINEL';
+  await writeFile(join(f.cwd, 'package.json'), JSON.stringify({ type: 'module', name: 'pihand', version: token }));
+  for (const file of ['bin/pihand.js', 'src/version.js', 'src/diagnostics.js']) {
+    await mkdir(join(f.cwd, 'dist', file.split('/')[0]), { recursive: true });
+    await copyFile(new URL('../' + file, import.meta.url), join(f.cwd, 'dist', file));
+  }
+  const result = spawnSync(process.execPath, [join(f.cwd, 'dist/bin/pihand.js'), '-v'], {
+    cwd: f.cwd, env: { ...f.env, PIHAND_DIAGNOSTICS: '1' }, encoding: 'utf8', timeout: 4000,
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.match(result.stderr, /Cannot read a valid pihand package version/);
+  assert.ok(!result.stderr.includes(token));
+  assertVersionSignals(result.stderr, 'error');
+});
+
+test('release installed ph runs Bash and Eval', async (t) => {
+  const f = await fixture(t);
+  if (process.env.PIHAND_RELEASE_SMOKE === '1') assert.ok(process.env.PIHAND_BIN, 'must use the installed entry point');
+  f.script(
+    request => {
+      assert.deepEqual(request.tools?.map(t => t.function.name), ['bash', 'codemode']);
+      return toolCall('release_bash', 'bash', { command: 'pihand_release_value=42; printf "bash:%s" "$pihand_release_value"' });
+    },
+    request => {
+      assert.match(request.messages.find(m => m.tool_call_id === 'release_bash')?.content as string, /bash:42/);
+      return toolCall('release_eval', 'codemode', { language: 'js', code: 'print(await sh(' + JSON.stringify('printf "eval:%s" "$pihand_release_value"') + '))' });
+    },
+    request => {
+      assert.match(request.messages.find(m => m.tool_call_id === 'release_eval')?.content as string, /eval:42/);
+      return text('release-smoke-ok');
+    },
+  );
+  const run = await f.run('Verify Bash and Eval.', ['--no-approve', '--no-context-files']);
+  assert.equal(run.code, 0, run.stderr);
+  assert.equal(f.requests.length, 3);
+  assert.ok(run.events.some(event => event.type === 'message_end' && event.message.role === 'assistant' &&
+    event.message.content.some(block => block.type === 'text' && block.text.includes('release-smoke-ok'))),
+  'expected the final assistant message');
+});

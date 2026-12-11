@@ -1,0 +1,74 @@
+scopes:
+  current:
+    PH-01.cli-help:
+      evidence:
+        - "node-test::test/cli.test.ts::PH-01 top-level help uses ph and preserves the Pi profile override"
+    PH-01.optional-python:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-01 missing Python does not disable ph, JS, or Bash"
+    PH-02.quiet-startup:
+      evidence:
+        - "node-test::test/resume.test.ts::PH-02 quiet startup hides the pihand mark"
+    PH-02.resume-hint:
+      evidence:
+        - "node-test::test/resume.test.ts::the interactive quit hint resumes the same session through ph"
+    PH-02.wordmark:
+      evidence:
+        - "node-test::test/resume.test.ts::PH-02 uses the pihand wordmark on Apple Terminal"
+    PH-04.context-files:
+      evidence:
+        - "node-test::test/project-context.test.ts::PH-04 forwards Pi-discovered context by default and honors --no-context-files"
+    PH-05.codemode-activation:
+      evidence:
+        - "node-test::test/codemode-settings.test.ts::PH-05 MCP auto-activation honors the native switch and hard exclusion"
+    PH-05.codemode-presentation:
+      evidence:
+        - "node-test::test/codemode-settings.test.ts::PH-05 only mode hides direct calls and retains nested Bash across reload"
+    PH-05.native-default-tools:
+      evidence:
+        - "node-test::test/codemode-settings.test.ts::PH-05 applies Pi tool selection and trusted project precedence"
+    PH-05.python-tool-policy:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-05 Python bridge checks cell identity, request bounds and Pi tool policy"
+    PH-06.replace-result:
+      evidence:
+        - "node-test::test/context.test.ts::PH-06 replaces only the selected Bash result, including after reopening"
+    PH-08.invalid-edits:
+      evidence:
+        - "node-test::test/context.test.ts::PH-08 rejects invalid edits and rolls back a failed parent without touching sibling history"
+    PH-08.python-transaction:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-08 applies a Python context edit only after the parent cell succeeds"
+    PH-11.codemode-loadout:
+      evidence:
+        - "node-test::test/codemode-settings.test.ts::PH-11 describes effective Codemode visibility and correlates denied direct calls"
+    PH-11.eval-diagnostics:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-18 bounds persisted activity and preserves shell failure, timeout and strict language tokens"
+    PH-17.shared-environment:
+      evidence:
+        - "node-test::test/bash.test.ts::PH-17 retains shell changes to inherited environment across Bash and sh()"
+    PH-17.timeout-reset:
+      evidence:
+        - "node-test::test/bash.test.ts::Bash rejects invalid deadlines without running the command and resets on a real timeout"
+    PH-18.js-cancel:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-18 finalizes live activity when Escape cancels the Eval"
+    PH-18.js-renderer:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-18 renders a single live Eval row with native expansion and restores it on reopen"
+    PH-18.python-reap:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-18 force-reaps a Python cell that ignores SIGINT and SIGTERM"
+    PH-18.python-renderer:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-18 Python PTY highlights source, expands, restores and cancels live activity"
+    PH-18.python-state:
+      evidence:
+        - "node-test::test/eval.test.ts::PH-18 retains Python state, bridges shared tools, and resets only Python on timeout"
+    PH-19.package-version:
+      evidence:
+        - "node-test::test/cli.test.ts::PH-19 both version flags print the package version without Bun"
+    PH-20.dirty-denial:
+      evidence:
+        - "node-test::test/release-local.test.ts::PH-20 dirty source cannot produce a local release or tag"
