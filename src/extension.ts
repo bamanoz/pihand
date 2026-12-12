@@ -1,4 +1,5 @@
-import { createBashToolDefinition, formatSkillsForPrompt, type BashOperations, type ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import { createBashToolDefinition, formatSkillsForPrompt, type BashOperations, type ExtensionAPI, type ExtensionToolContext } from '@earendil-works/pi-coding-agent';
+import { bashMcpHint, openBashMcp } from './bash-mcp.js';
 import { installContext } from './context.js';
 import { createDiagnostics, type Finish, type Outcome } from './diagnostics.js';
 import { createEvalTool } from './eval.js';
@@ -19,7 +20,7 @@ export function profileExtension(pi: ExtensionAPI): void {
   const bash = new OmpRuntime<BashInbound, BashOutbound>('bash');
   const evaluator = new OmpRuntime<WorkerInbound, WorkerOutbound>('eval');
   const python = new OmpRuntime<PythonInbound, PythonOutbound>('python', { message: { type: 'shutdown' }, graceMs: 2000 });
-  const operations: BashOperations = {
+  const operations = (ctx: ExtensionToolContext): BashOperations => ({
     async exec(command, cwd, { onData, signal, timeout, env }) {
       const finish = diagnostics.start('bash.run');
       const timeoutMs = timeout === undefined ? undefined : timeout * 1000;
@@ -34,31 +35,49 @@ export function profileExtension(pi: ExtensionAPI): void {
         }
       }
       const runId = randomUUID();
+      const deadline = new AbortController();
+      const invocationSignal = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal;
+      let bridge: Awaited<ReturnType<typeof openBashMcp>>;
+      let timer: NodeJS.Timeout | undefined;
       try {
+        bridge = await openBashMcp(pi, ctx, diagnostics, invocationSignal);
         const watchdogMs = timeoutMs === undefined ? undefined : timeoutMs + bashTimeoutGraceMs;
-        const result = await bash.run<Extract<BashOutbound, { type: 'result' }>>(signal, watchdogMs,
-          (_fresh, send) => send({ type: 'run', runId, command, cwd, env, timeoutMs }),
+        const result = await bash.run<Extract<BashOutbound, { type: 'result' }>>(invocationSignal, watchdogMs,
+          (_fresh, send) => {
+            if (bridge && timeoutMs !== undefined) timer = setTimeout(() => deadline.abort(), timeoutMs);
+            send({ type: 'run', runId, command, cwd, env, timeoutMs, mcpEnv: bridge?.env });
+          },
           (message, _send, done, fail) => {
             if (message.runId !== runId) return;
             if (message.type === 'output') onData(Buffer.from(message.text));
             else if (message.type === 'result') done(message);
             else fail(new WorkerFailure('runtime_failure', message.message));
           }, { type: 'abort', runId });
-        if (result.cancelled || signal?.aborted) throw new WorkerFailure('cancelled', 'aborted');
-        if (result.timedOut) throw new WorkerFailure('timeout', `timeout:${timeout}`);
+        if (signal?.aborted) throw new WorkerFailure('cancelled', 'aborted');
+        if (result.timedOut || deadline.signal.aborted) throw new WorkerFailure('timeout', `timeout:${timeout}`);
+        if (result.cancelled) throw new WorkerFailure('cancelled', 'aborted');
         finish(result.exitCode === 0 ? 'success' : 'error', result.exitCode === 0 ? undefined : result.exitCode === null ? 'runtime_failure' : 'nonzero_exit');
         return { exitCode: result.exitCode };
       } catch (error) {
-        const reason = error instanceof WorkerFailure ? error.reason : 'runtime_failure';
+        const reason = signal?.aborted ? 'cancelled' : deadline.signal.aborted ? 'timeout' :
+          error instanceof WorkerFailure ? error.reason : 'runtime_failure';
         finish(reason === 'cancelled' ? 'aborted' : 'error', reason);
         if (reason === 'timeout') throw new Error(`timeout:${timeout}`);
         throw error;
+      } finally {
+        clearTimeout(timer);
+        bridge?.close();
       }
     },
-  };
-  const bashTool = createBashToolDefinition(process.cwd(), { operations });
+  });
+  const bashTool = createBashToolDefinition(process.cwd());
   pi.registerTool({
     ...bashTool,
+    // Let Pi settle discovery for explicit helper calls without delaying ordinary Bash.
+    reachesTools: ({ command }) => typeof command === 'string' && /\bmcp[ \t]+(?:tools|call)\b/.test(command) ? 'all' : [],
+    execute(id, args, signal, onUpdate, ctx) {
+      return createBashToolDefinition(ctx.cwd, { operations: operations(ctx) }).execute(id, args, signal, onUpdate, ctx);
+    },
     defaultActive: false,
     description: 'Persistent Bash: variables, functions, and aliases carry over between calls, including Codemode’s sh() and tool.bash(). Each call starts in the session working directory with set -e off. A timeout or cancellation resets the shell. ' + bashTool.description,
   });
@@ -134,5 +153,5 @@ export function profileExtension(pi: ExtensionAPI): void {
     finishTurn?.('aborted', 'shutdown');
     finishRun?.('aborted', 'shutdown');
   });
-  installContext(pi, diagnostics);
+  installContext(pi, diagnostics, () => bashMcpHint(pi));
 }

@@ -1,5 +1,6 @@
 import { startJsEvalProcess } from '@oh-my-pi/pi-coding-agent/eval/js/process-entry';
 import { Shell } from '@oh-my-pi/pi-natives';
+import { mcpPort, mcpToken } from './bash-mcp.js';
 import type { BashInbound, BashOutbound } from './omp-protocol.js';
 
 // The launcher checks the exact packaged entry point and native addon before a session.
@@ -29,6 +30,7 @@ if (process.argv[2] === 'python') {
   });
 } else {
   const metadataKeys = ['PI_SESSION_ID', 'PI_SESSION_FILE', 'PI_PROVIDER', 'PI_MODEL', 'PI_REASONING_LEVEL'] as const;
+  const scopedKeys = [...metadataKeys, mcpPort, mcpToken];
   let shell: Shell | undefined;
   let active: { id: string; controller: AbortController } | undefined;
   const emit = (message: BashOutbound) => { send(message); };
@@ -45,18 +47,22 @@ if (process.argv[2] === 'python') {
     const controller = new AbortController();
     active = { id: runId, controller };
     try {
-      const { command, cwd, env, timeoutMs } = message;
+      const { command, cwd, env, mcpEnv, timeoutMs } = message;
       let outputError: Error | undefined;
       const commandEnv: Record<string, string> = {};
       for (const key of metadataKeys) {
         const value = env?.[key];
         if (value !== undefined) commandEnv[key] = value;
       }
+      for (const key of [mcpPort, mcpToken]) {
+        const value = mcpEnv?.[key];
+        if (value !== undefined) commandEnv[key] = value;
+      }
       // Pi sends a full environment for each call. Seed a new shell with it, but
-      // only overlay Pi's live metadata so Bash mutations survive between calls.
+      // only overlay live metadata and invocation credentials so shell mutations survive.
       shell ??= new Shell({
         sessionEnv: Object.fromEntries(Object.entries(env ?? process.env).filter(
-          (entry): entry is [string, string] => entry[1] !== undefined && !metadataKeys.some(key => key === entry[0]),
+          (entry): entry is [string, string] => entry[1] !== undefined && !scopedKeys.includes(entry[0]),
         )),
       });
       const result = await shell.run({ command, cwd, env: commandEnv, timeoutMs, signal: controller.signal }, (error, text) => {

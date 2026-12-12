@@ -1,6 +1,6 @@
 # Using pihand
 
-[Back to the README](../README.md) · [Pi documentation](https://github.com/earendil-works/pi/tree/v1.9.0/packages/coding-agent/docs)
+[Back to the README](../README.md) · [Pi documentation](https://github.com/earendil-works/pi/tree/v1.10.0/packages/coding-agent/docs)
 
 ## Install or upgrade
 
@@ -66,6 +66,18 @@ The existing Eval renderer shows `codemode · JavaScript` or `codemode · Python
 - **Extensions:** Put personal extensions in `<agent-dir>/extensions/` and project extensions in `.pi/extensions/`, or register them in Pi's `settings.json`. Use `ph -e ./extension.ts` for one run and `/reload` to reload. Use `ph install <source>` for local, npm, or Git Pi packages; `--local` registers the package in the project. Manage packages with `ph list`, `ph config`, `ph remove <source>`, and `ph update --extensions`. To update `ph` itself and its bundled runtimes, [upgrade pihand from npm](#install-or-upgrade).
 - **MCP:** Register stdio with `ph mcp add <name> -- <command> [args...]` or Streamable HTTP with `ph mcp add <name> --url <url>`. Both write to `<agent-dir>/mcp.json` by default; `--local` writes `.pi/mcp.json`, which Pi reads in trusted projects. You can also edit `mcpServers` directly. Check connections with `ph mcp list` or `/mcp`. Permitted tools are callable inside Codemode. MCP exposure still controls direct declarations in `on`; `only` hides direct tools callable from cells. The MCP result envelope, including `result.structuredContent`, remains available.
 
+### Call MCP tools from Bash
+
+Inside an active Bash tool call, including Codemode’s `sh()`, use:
+
+```bash
+ph mcp tools docs                         # List permitted tools and short descriptions
+ph mcp tools docs search                  # Read one input schema
+ph mcp call docs search '{"query":"setup"}' # Dispatch on Pi’s live connection
+```
+
+No launch flag or Codemode activation is required. The model gets a short list of eligible server names once Pi discovers their tools. Each command writes one JSON value on success. A call preserves Pi’s MCP result envelope (including `structuredContent`, when present); an MCP error result is still JSON, with a nonzero exit status. Invalid, denied, expired or oversized requests fail without retrying. These two commands cannot be used from a separate terminal or Pi’s `!` shell; `ph mcp --help` also lists the management commands that work outside Bash. CLI calls do not bypass Pi’s validation or nested tool hooks.
+
 Pi's native project trust governs project extensions, packages, and MCP. Use `/trust` for saved trust decisions or `--approve` / `--no-approve` for a single run. MCP calls do not prompt for approval by default: you can disable a server with `enabled: false`, configure visibility with `exposure: "hidden"` and `toolExposure`, or use a Pi `tool_call` hook to block or confirm specific nested calls. None of these settings restrict direct filesystem or network access from Bash or Codemode.
 
 Extensions that require direct provider tool declarations, replace the system prompt or provider payload, or override pihand's tools or compaction may not be compatible. Automatic prompt-template loading is disabled; Pi's context-file and skill discovery remain available.
@@ -74,4 +86,4 @@ Extensions that require direct provider tool declarations, replace the system pr
 
 The model can use `context_memory` inside Codemode to replace one bulky earlier tool result or submit a checkpoint for the next request. Edits take effect only after the parent cell succeeds and do not rewrite raw session history. The model sees a fresh context and usage meter on ordinary requests; Pi still handles automatic compaction and recoverable context overflow.
 
-Set `PIHAND_DIAGNOSTICS=1` for structured diagnostic events on stderr. `extension.profile_check` records the effective `codemode_mode`, `codemode_active`, and `bash_direct`; the existing `eval.run` operation records cell outcomes and timing. pihand does not export telemetry. This does not change what you choose to send to a configured model provider.
+Set `PIHAND_DIAGNOSTICS=1` for structured diagnostic events on stderr. `extension.profile_check` records the effective `codemode_mode`, `codemode_active`, and `bash_direct`; `eval.run` records cell outcomes and timing, and `mcp.bash.dispatch` records Bash MCP call outcomes and timing without server names or payloads. pihand does not export telemetry. This does not change what you choose to send to a configured model provider.

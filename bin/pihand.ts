@@ -5,6 +5,13 @@ import { createDiagnostics } from '../src/diagnostics.js';
 import { packageVersion } from '../src/version.js';
 
 const args = process.argv.slice(2);
+const commandArgs: string[] = [];
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === '--') break;
+  if (arg === '--agent-dir') i++;
+  else commandArgs.push(arg);
+}
 if (args.length === 1 && (args[0] === '--version' || args[0] === '-v')) {
   const finish = createDiagnostics().start('cli.version');
   try {
@@ -16,7 +23,11 @@ if (args.length === 1 && (args[0] === '--version' || args[0] === '-v')) {
     process.exitCode = 1;
   }
 } else {
-  await runPi();
+  const status = commandArgs[0] === 'mcp' && (commandArgs[1] === 'tools' || commandArgs[1] === 'call')
+    ? await (await import('../src/bash-mcp.js')).bashMcpCommand(commandArgs)
+    : undefined;
+  if (status === undefined) await runPi();
+  else process.exitCode = status;
 }
 
 async function runPi() {
@@ -27,13 +38,6 @@ async function runPi() {
   const { installCliCommandHints } = await import('../src/resume-hint.js');
   const { installStartupBrand } = await import('../src/startup-brand.js');
 
-  const commandArgs: string[] = [];
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (arg === '--') break;
-    if (arg === '--agent-dir') i++;
-    else commandArgs.push(arg);
-  }
   const command = commandArgs[0];
   const subcommands = new Set(['auth', 'install', 'remove', 'uninstall', 'list', 'config', 'update', 'mcp']);
   function fail(message: string): never {
@@ -113,9 +117,11 @@ async function runPi() {
   });
   installStartupBrand();
   const restoreCommandHints = installCliCommandHints({ help: mainHelp });
+  const restoreMcpHelp = command === 'mcp' ? (await import('../src/bash-mcp.js')).installMcpHelp() : () => {};
   try {
     await main(args, { extensionFactories: [{ name: 'pihand', factory: profileExtension, hidden: true }] });
   } finally {
+    restoreMcpHelp();
     restoreCommandHints();
   }
 }

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 
-export type Operation = 'cli.version' | 'pihand.run' | 'provider.turn' | 'context.edit' | 'context.compact' | 'tool.denial' | 'extension.profile_check' | 'bash.run' | 'eval.run';
+export type Operation = 'cli.version' | 'pihand.run' | 'provider.turn' | 'context.edit' | 'context.compact' | 'tool.denial' | 'extension.profile_check' | 'bash.run' | 'eval.run' | 'mcp.bash.dispatch';
 export type Outcome = 'success' | 'denied' | 'error' | 'aborted';
 export type Reason = 'invalid_manifest' | 'invalid_target' | 'empty_content' | 'mutation_limit' | 'parent_failed' | 'invalid_boundary' |
   'shutdown' | 'manual' | 'threshold' | 'overflow' | 'direct_call' | 'trusted' | 'untrusted' | 'tool_policy' | 'provider_error' |

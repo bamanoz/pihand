@@ -75,3 +75,12 @@ scopes:
     PH-22.public-candidate:
       evidence:
         - "node-test::test/release-local.test.ts::PH-22 public npm candidate is verified without publishing or tagging"
+    PH-23.bash-mcp-dispatch:
+      evidence:
+        - "node-test::test/bash-mcp.test.ts::PH-23 Bash discovers and calls MCP on the live Pi connection"
+    PH-23.bash-mcp-denial:
+      evidence:
+        - "node-test::test/bash-mcp.test.ts::PH-23 Bash MCP denies unavailable calls without dispatch"
+    PH-23.bash-mcp-diagnostics:
+      evidence:
+        - "node-test::test/bash-mcp.test.ts::PH-23 Bash MCP emits correlated content-free diagnostics"

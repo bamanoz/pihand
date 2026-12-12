@@ -88,7 +88,7 @@ function appendedEdit(manager: ReadonlySessionManager, { draft, leaf }: Awaiting
   return false;
 }
 
-export function installContext(pi: ExtensionAPI, diagnostics: Diagnostics): void {
+export function installContext(pi: ExtensionAPI, diagnostics: Diagnostics, requestHint?: () => string | undefined): void {
   const parentCalls = new Set<string>();
   const memoryCalls = new Map<string, string>();
   const compactions = new Map<CompactionReason, Finish>();
@@ -217,7 +217,8 @@ export function installContext(pi: ExtensionAPI, diagnostics: Diagnostics): void
       ` input_tokens=${usage.input} output_tokens=${usage.output} cache_read_tokens=${usage.cacheRead} cache_write_tokens=${usage.cacheWrite}` +
       ` cost_usd=${usage.cost} elapsed_ms=${elapsed}`;
     // The request transform never persists its result. Place the meter after the complete tool batch.
-    return { messages: [...event.messages, { role: 'user', content: meter, timestamp: Date.now() }] };
+    const hint = requestHint?.();
+    return { messages: [...event.messages, { role: 'user', content: hint ? meter + '\n' + hint : meter, timestamp: Date.now() }] };
   });
 
   pi.on('agent_end', (_event, ctx) => {

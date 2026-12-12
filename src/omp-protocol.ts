@@ -1,7 +1,7 @@
 export type { SessionSnapshot, ToolReply, WorkerInbound, WorkerOutbound } from '@oh-my-pi/pi-coding-agent/eval/js/worker-protocol';
 
 export type BashInbound =
-  | { type: 'run'; runId: string; command: string; cwd: string; env?: NodeJS.ProcessEnv; timeoutMs?: number }
+  | { type: 'run'; runId: string; command: string; cwd: string; env?: NodeJS.ProcessEnv; mcpEnv?: Record<string, string>; timeoutMs?: number }
   | { type: 'abort'; runId: string };
 
 export type BashOutbound =
