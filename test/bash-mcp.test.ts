@@ -283,3 +283,16 @@ test('PH-23 Bash MCP emits correlated content-free diagnostics', async t => {
     }
   }
 });
+
+
+test('PH-27 Bash MCP and transcript rewrite finish once under Bun', async t => {
+  const f = await setup(t);
+  const rewrite = 'const fs=await import("node:fs/promises");const p=process.env.PIHAND_CONTEXT_FILE;const x=JSON.parse(await fs.readFile(p,"utf8"));x.messages=[{role:"user",content:[{type:"text",text:"IPC_REWRITE_ACCEPTED"}]}];await fs.writeFile(p,JSON.stringify(x));';
+  f.script(bash('rewrite', call('one-effect') + ' && node --input-type=module -e ' + JSON.stringify(rewrite)), text('SESSION_DONE'));
+  const run = await f.run('PRE_EDIT');
+  checkRun(run);
+  assert.equal(output(run,'rewrite').isError, false);
+  assert.deepEqual((await f.receipts()).filter(e => e.event === 'call').map(e => e.value), ['one-effect']);
+  assert.match(JSON.stringify(f.requests.at(-1)?.messages), /IPC_REWRITE_ACCEPTED/);
+  assert.match(JSON.stringify(await f.entries()), /IPC_REWRITE_ACCEPTED/);
+});

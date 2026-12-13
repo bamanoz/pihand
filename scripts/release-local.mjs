@@ -89,7 +89,7 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
   try {
     const tagRequested = argv.includes('--tag');
     if (argv.length !== (tagRequested ? 3 : 2) || argv[0] !== '--output' || !argv[1] || argv[1].startsWith('-') ||
-      (tagRequested && argv[2] !== '--tag')) refuse('usage', 'Usage: npm run release:local -- --output <existing-directory> [--tag]');
+      (tagRequested && argv[2] !== '--tag')) refuse('usage', 'Usage: bun run release:local -- --output <existing-directory> [--tag]');
     const repo = await realpath(process.cwd());
     const output = await realpath(resolve(argv[1])).catch(() => refuse('output', 'The output directory must already exist.'));
     const gitEnv = { ...plain, HOME: process.env.HOME, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME, GIT_TERMINAL_PROMPT: '0' };
@@ -104,13 +104,14 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) refuse('no_head', 'No committed source revision.');
     if (await status()) refuse('dirty_source', 'The source checkout is dirty. Commit or move aside local changes first.');
     const manifest = await json(join(repo, 'package.json'));
-    const lf = await json(join(repo, 'package-lock.json'));
+    const lockfile = join(repo, 'bun.lock');
+    if (!await present(lockfile)) refuse('manifest_version', 'Missing Bun release lock.');
+    const lockSha256 = await sha(lockfile);
     const version = manifest.version;
     if (manifest.name !== 'pihand' || typeof version !== 'string' ||
-      version.trim() !== version || !semver.test(version) || version !== lf.version || version !== lf.packages?.['']?.version ||
-      lf.packages?.['']?.name !== manifest.name) refuse('manifest_version', 'Invalid or mismatched package and lockfile versions.');
+      version.trim() !== version || !semver.test(version)) refuse('manifest_version', 'Invalid package version.');
     const isPublic = publicPackage(manifest);
-    if (manifest.private !== true && (!isPublic || lf.packages[''].license !== manifest.license))
+    if (manifest.private !== true && !isPublic)
       refuse('publication_metadata', 'Invalid public npm release metadata.');
     const tag = 'v' + version, dest = join(output, 'pihand-' + version);
     const tagExists = async () => (await git(['show-ref', '--verify', '--quiet', 'refs/tags/' + tag], { allowFailure: true })).code === 0;
@@ -127,17 +128,18 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     scratch = await mkdtemp(join(output, '.pihand-release-'));
     await writeFile(join(lock, 'owner.json'), JSON.stringify({ pid: process.pid, scratch }) + '\n', { flag: 'wx' });
     const source = join(scratch, 'source'), home = join(scratch, 'home'), tmp = join(scratch, 'tmp');
-    const cache = join(scratch, 'npm-cache'), bundle = join(scratch, 'artifact'), prefix = join(scratch, 'prefix');
+    const cache = join(scratch, 'cache'), bundle = join(scratch, 'artifact'), prefix = join(scratch, 'prefix');
     await Promise.all([source, home, tmp, cache, bundle, prefix].map(path => mkdir(path)));
     const env = { ...plain, HOME: home, USERPROFILE: home, TMPDIR: tmp, TMP: tmp, TEMP: tmp,
       XDG_CACHE_HOME: join(home, '.cache'), XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, '.local', 'share'),
-      PI_OFFLINE: '1', OPENSPEC_TELEMETRY: '0', PIHAND_TEST_TMPDIR: tmp, npm_config_cache: cache, npm_config_userconfig: join(home, '.npmrc'),
+      PI_OFFLINE: '1', OPENSPEC_TELEMETRY: '0', PIHAND_TEST_TMPDIR: tmp, npm_config_cache: join(cache, 'npm'), BUN_INSTALL_CACHE_DIR: join(cache, 'bun'), BUN_INSTALL: join(home, '.bun'), npm_config_userconfig: join(home, '.npmrc'),
       npm_config_globalconfig: join(home, 'global.npmrc'), npm_config_registry: publicRegistry,
       npm_config_audit: 'false', npm_config_fund: 'false', npm_config_update_notifier: 'false', npm_config_progress: 'false' };
     const cmd = (command, args, opts) => run(command, args, source, env, opts);
     const npm = (args, opts) => cmd('npm', args, opts);
+    const bun = (args, opts) => cmd('bun', args, opts);
     const tool = async (name, args) => (await cmd(name, args, { quiet: true })).out.trim();
-    const tools = { node: process.version, npm: await tool('npm', ['--version']), bun: await tool('bun', ['--version']),
+    const tools = { node: await tool('node', ['--version']), npm: await tool('npm', ['--version']), bun: await tool('bun', ['--version']),
       python: await tool('python3', ['--version']), expect: await tool('expect', ['-v']), git: await tool('git', ['--version']) };
     const atLeast = (text, minimum) => {
       const match = /^(\d+)\.(\d+)\.(\d+)/.exec(text);
@@ -157,22 +159,23 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     await cmd('tar', ['-xf', archive]);
     await rm(archive);
     await enough(output, 1536 * 1024 ** 2);
-    await npm(['ci', '--include=optional']);
+    await bun(['install', '--frozen-lockfile', '--ignore-scripts', '--no-env-file', '--registry', publicRegistry]);
+    if (await sha(join(source, 'bun.lock')) !== lockSha256) refuse('manifest_version', 'Bun install changed the release lock.');
     next('checks');
-    for (const task of ['test', 'spec:validate', 'spec:verify', 'spec:runner-test']) await npm(['run', task]);
+    for (const task of ['test', 'spec:validate', 'spec:verify', 'spec:runner-test']) await bun(['--no-env-file', 'run', task]);
     next('pack');
     const tarName = 'pihand-' + version + '.tgz';
-    const packed = JSON.parse((await npm(['pack', '--json', '--pack-destination', bundle])).out);
-    if (packed.length !== 1 || packed[0].name !== 'pihand' || packed[0].version !== version || packed[0].filename !== tarName)
-      refuse('artifact_identity', 'Packed artifact identity does not match the requested version.');
+    await bun(['pm', 'pack', '--ignore-scripts', '--destination', bundle]);
     const tarball = join(bundle, tarName);
+    if (!await present(tarball)) refuse('artifact_identity', 'Bun pack did not produce the expected versioned artifact.');
+    const archiveFiles = (await cmd('tar', ['-tf', tarball])).out.trimEnd().split('\n');
     const digest = await sha(tarball);
     const packaged = JSON.parse((await cmd('tar', ['-xOf', tarball, 'package/package.json'])).out);
     if (packaged.name !== 'pihand' || packaged.version !== version ||
       Object.keys(packaged.bin ?? {}).length !== 1 || packaged.bin?.ph !== 'dist/bin/pihand.js' ||
-      !packed[0].files?.some(file => file.path === packaged.bin.ph)) refuse('artifact_identity', 'The archive must install only ph.');
+      !archiveFiles.includes('package/' + packaged.bin.ph)) refuse('artifact_identity', 'The archive must install only ph.');
 
-    if (isPublic ? (!publicPackage(packaged) || !packed[0].files.some(file => file.path === 'LICENSE')) : packaged.private !== true)
+    if (isPublic ? (!publicPackage(packaged) || !archiveFiles.includes('package/LICENSE')) : packaged.private !== true)
       refuse('publication_metadata', 'Packed publication metadata or license does not match the release.');
 
     next('install_smoke');
@@ -181,24 +184,28 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     await rm(join(source, 'node_modules'), { recursive: true, force: true });
     await rm(cache, { recursive: true, force: true });
     await enough(output, 1024 ** 3);
-    await npm(['install', '--global', '--prefix', prefix, '--include=optional', tarball]);
-    const installed = join(prefix, 'bin', 'ph');
-    for (const flag of ['--version', '-v']) {
-      const reported = await cmd(installed, [flag]);
-      if (reported.out !== version + '\n' || reported.err) refuse('installed_identity', 'Installed ph version did not match the artifact.');
-    }
-    if (!/^ph - pihand\b/m.test((await cmd(installed, ['--help'])).out)) refuse('installed_help', 'Installed ph did not expose native help.');
-    await run(process.execPath, ['--test', '--test-reporter=tap', '--test-name-pattern=^release installed ph runs Bash and Eval$', 'dist/test/cli.test.js'], source,
-      { ...env, PIHAND_BIN: installed, PIHAND_RELEASE_SMOKE: '1' }).then(({ out }) => {
+    const smoke = async installed => {
+      for (const flag of ['--version', '-v']) {
+        const reported = await cmd(installed, [flag]);
+        if (reported.out !== version + '\n' || reported.err) refuse('installed_identity', 'Installed ph version did not match the artifact.');
+      }
+      if (!/^ph - pihand\b/m.test((await cmd(installed, ['--help'])).out)) refuse('installed_help', 'Installed ph did not expose native help.');
+      const { out } = await run('node', ['--test', '--test-reporter=tap', '--test-name-pattern=^release installed ph runs Bash and Eval$', 'dist/test/cli.test.js'], source,
+        { ...env, PIHAND_BIN: installed, PIHAND_RELEASE_SMOKE: '1' });
       if (!/^# pass 1$/m.test(out) || !/^# skipped 0$/m.test(out)) refuse('installed_smoke', 'The exact installed smoke test did not pass.');
-    });
+    };
+    await npm(['install', '--global', '--prefix', prefix, '--include=optional', tarball]);
+    await smoke(join(prefix, 'bin', 'ph'));
+    await rm(prefix, { recursive: true, force: true });
+    await bun(['install', '--global', '--ignore-scripts', '--no-env-file', '--registry', publicRegistry, tarball]);
+    await smoke(join(env.BUN_INSTALL, 'bin', 'ph'));
     if (digest !== await sha(tarball)) refuse('artifact_digest', 'The packaged bytes changed during verification.');
 
     next('artifact');
     const dependencies = Object.fromEntries(Object.entries(manifest.dependencies ?? {}).sort(([a], [b]) => a.localeCompare(b)));
     await writeFile(join(bundle, 'SHA256SUMS'), digest + '  ' + tarName + '\n', { flag: 'wx' });
     await writeFile(join(bundle, 'release.json'), JSON.stringify({ name: 'pihand', version, commit,
-      artifact: tarName, sha256: digest, host: { platform: host, arch: arch() }, tools, dependencies }, null, 2) + '\n', { flag: 'wx' });
+      artifact: tarName, sha256: digest, host: { platform: host, arch: arch() }, tools, dependencies, lockSha256, packer: 'bun', installed: ['npm', 'bun'] }, null, 2) + '\n', { flag: 'wx' });
     if (await head() !== commit || await status()) refuse('source_changed', 'The source changed during the release.');
     if (await tagExists()) refuse('tag_exists', 'That version tag already exists.');
     if (await present(dest)) refuse('artifact_exists', 'That local artifact directory already exists.');

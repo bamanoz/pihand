@@ -6,13 +6,13 @@ Install and run pihand as a Pi terminal application from a verified local tarbal
 ## Requirements
 
 ### Requirement: PH-01 · Local install
-Local installation MUST supply the supported ph executable and worker prerequisites.
+Local installation MUST supply one ph executable using Bun as its only supported agent runtime.
 
 #### Scenario: Local install contract
 - **WHEN** the applicable conditions below arise
 - **THEN** the following behavior applies:
 
-Given a local npm tarball, Node.js ≥22.19, npm and Bun ≥1.4.4 on `PATH`, installation to an empty npm prefix with optional dependencies selects the host's prebuilt Bash addon. The pihand package installs exactly one executable, `ph`. It displays help and runs a session in the application's working directory without a separate `pi` or `omp` executable. The upstream addon supplies macOS, Linux and Windows builds for x64 and arm64. A missing or unsupported Bun runtime or addon reports an actionable error; no fallback shell or evaluator runs. Python 3.9+ is optional and checked only when requested. A missing or unsupported Python runtime fails that cell with an actionable error without preventing Bash or JavaScript from running; pihand does not provision Python.
+Given a local npm tarball, Bun ≥1.4.4 and an installer (Bun or npm) with optional dependencies enabled, installation selects the matching prebuilt OMP addon and exposes exactly one executable, `ph`. Running ph uses Bun and does not require Node, a separate `pi` or `omp` executable, or a runtime-dependent backend. An explicit Node launch of the JS entry fails with a Bun-required message before loading the agent. The intended platform matrix remains macOS, Linux and Windows on x64 and arm64; do not promote a release with unverified support claims. Missing or unsupported runtime/addon failures are actionable when the launcher can run; an absent Bun executable is an interpreter prerequisite, not a fallback. Python 3.9+ remains optional and checked only on demand; missing Python fails that cell without disabling Bash or JavaScript.
 
 <!-- focused-spec:id=PH-01.cli-help -->
 #### Scenario: Top-level help names the executable ph
@@ -48,6 +48,15 @@ Given the installed command in a PTY and a configured provider, the Pi TUI shows
 - **WHEN** Pi uses the Apple Terminal text fallback
 - **THEN** the header shows the pihand wordmark and version instead of the block mark
 
+<!-- focused-spec:id=PH-02.llama-sdk-exception -->
+#### Scenario: An unavailable built-in llama.cpp integration does not block startup
+- **WHEN** the installed SDK-backed ph creates a session on a Pi version whose public SDK does not expose the built-in llama.cpp extension
+- **THEN** ph does not implicitly register that extension’s provider or its `/llama` command, continues to honor explicitly configured providers and extensions, and requires no configuration or session migration
+
+#### Scenario: Startup dialog colors can fall back without changing chat themes
+- **WHEN** the installed SDK-backed ph opens a session selector or trust dialog before the normal interactive chat on a Pi version without public startup theme registration and color discovery
+- **THEN** the dialog can use fallback colors without changing the configured theme, package loading or trust policy of the running chat
+
 ### Requirement: PH-03 · Native profile selection
 Profile selection MUST follow Pi precedence without migrating state.
 
@@ -67,8 +76,10 @@ The standalone version command MUST report the pihand package version without st
 
 <!-- focused-spec:id=PH-19.package-version -->
 #### Scenario: Both version flags report the package version without Bun
-- **WHEN** the operator runs the standalone `ph --version` or `ph -v` with Bun absent
-- **THEN** each prints the installed pihand package version and one newline, not the Pi version, with exit status zero
+- **WHEN** the supported Bun interpreter invokes the installed entry with `--version` or `-v`, with no additional Bun executable on PATH and no OMP worker or addon available
+- **THEN** each prints the installed pihand package version and one newline, not the Pi version, with exit status zero and does not load Pi, start a worker or scan the profile
+
+The scenario title is retained for OpenSpec continuity; the interpreter itself is required.
 
 #### Scenario: Opt-in version diagnostics preserve stdout
 - **WHEN** the standalone version command runs with `PIHAND_DIAGNOSTICS=1`
@@ -81,7 +92,7 @@ The standalone version command MUST report the pihand package version without st
 
 ### Requirement: PH-20 · Verified local release
 
-The local release command MUST produce a verified, commit-bound npm tarball with provenance and checksum. It MUST refuse unsafe source or destination states and MUST NOT tag without explicit request and successful verification. It MUST NOT push or publish remotely.
+The Bun local release command MUST produce a verified, commit-bound npm tarball with provenance and checksum. It MUST refuse unsafe source or destination states and MUST NOT tag without explicit request and successful verification. It MUST NOT push or publish remotely.
 
 <!-- focused-spec:id=PH-20.dirty-denial -->
 #### Scenario: A dirty checkout cannot become a release
@@ -89,9 +100,9 @@ The local release command MUST produce a verified, commit-bound npm tarball with
 - **THEN** the release is refused, leaving no release output or tag
 
 #### Scenario: Verified output has exact source and package identity
-- **WHEN** a clean committed revision has matching package and lockfile versions and the project checks pass
-- **THEN** the release command builds from that revision and verifies installation of those same tarball bytes in an empty temporary npm prefix with optional dependencies enabled
-- **AND** the local release contains the tarball, its SHA-256, and a manifest identifying the package version, source commit, and actual host toolchain
+- **WHEN** a clean committed revision has matching package and lockfile metadata and the Bun build and project checks pass
+- **THEN** the release command installs locked dependencies, builds and packs from that revision using Bun, independently installs the same tarball bytes in an empty prefix with optional dependencies enabled, and verifies the installed Bun entry
+- **AND** the local release contains the tarball, its SHA-256, and a manifest identifying the package version, source commit, and actual host toolchain, Bun packer and installed runtime results
 
 #### Scenario: Existing output and tags are preserved
 - **WHEN** the requested release destination or version tag already exists
@@ -108,7 +119,7 @@ The local release command MUST produce a verified, commit-bound npm tarball with
 
 ### Requirement: PH-22 · Public npm delivery
 
-An explicitly approved public release MUST deliver the verified `pihand@<version>` through the public npm registry with `ph` as its sole installed executable. Publication MUST be a separate operator action, never a side effect of local verification or tagging.
+An explicitly approved public release MUST deliver the verified `pihand@<version>` through the public npm registry with `ph` as its sole installed executable. The authorized operator MUST use Bun to publish the exact verified tarball (not repack from a source directory). Publication remains separate from local verification or tagging.
 
 <!-- focused-spec:id=PH-22.public-candidate -->
 #### Scenario: Explicit public metadata passes the local release gate
@@ -117,9 +128,9 @@ An explicitly approved public release MUST deliver the verified `pihand@<version
 - **AND** it performs no publication and creates no Git tag
 
 #### Scenario: The public npm installation supplies ph
-- **WHEN** the authorized operator publishes the verified tarball to the public npm registry on `latest`
+- **WHEN** the authorized operator uses Bun to publish the verified tarball to the public npm registry on `latest`
 - **THEN** an anonymous npm client can resolve `pihand` and the exact published version, retrieve the same verified bytes, and install by package name into an empty prefix with optional dependencies
-- **AND** installed `ph --version` and `ph -v` report that pihand version, the native help works, and a fixture turn exercises Bash and JavaScript Eval without installing separate Pi or OMP executables
+- **AND** `ph --version` and `ph -v` report that pihand version, the native help works, and a fixture turn exercises Bash and JavaScript Eval without installing separate Pi or OMP executables
 
 #### Scenario: The public npm release includes its MIT terms
 - **WHEN** a consumer inspects a published pihand release
@@ -132,3 +143,35 @@ An explicitly approved public release MUST deliver the verified `pihand@<version
 #### Scenario: Uncertain publication is reconciled before tagging or retrying
 - **WHEN** the publish response or public verification is missing, inconsistent or unsuccessful
 - **THEN** the operator reconciles the exact registry name, version and digest before retrying a write, and leaves the release untagged until registry consistency and the consumer install are verified
+
+### Requirement: PH-26 · Clean noninteractive output
+In a working session, ph MUST keep ordinary extension stream writes out of the answer or protocol stream, including during initial extension loading.
+
+<!-- focused-spec:id=PH-26.print-output -->
+#### Scenario: Text and JSON preserve their output when extensions print
+- **WHEN** an extension writes via console or the Node stdout stream during load, a text/JSON session, or shutdown
+- **THEN** those writes go to stderr, text stdout carries only the answer, and JSON stdout carries the native session header and ordered Pi events without extra lines
+
+<!-- focused-spec:id=PH-26.rpc-output -->
+#### Scenario: RPC protects startup and subsequent sessions
+- **WHEN** an extension writes through the Node stdout stream before RPC starts or during initial and replacement sessions
+- **THEN** stdout carries only valid RPC events and responses, and the extension output goes to stderr
+
+<!-- focused-spec:id=PH-26.print-error -->
+#### Scenario: A failed text request does not emit a false answer
+- **WHEN** a provider request terminates with an error in print text mode
+- **THEN** ph reports the failure on stderr and exits nonzero without answer bytes on stdout
+
+### Requirement: PH-28 · Bun CLI compatibility
+pihand MUST use one Bun build and runtime while preserving its documented Pi-facing behavior, including the native session format, profile decisions and output streams.
+
+<!-- focused-spec:id=PH-28.bun-cli -->
+#### Scenario: The Bun build preserves the installed CLI interfaces
+- **WHEN** the Bun-built tarball is installed and exercised in isolated profiles against a scripted provider
+- **THEN** version/help, native management, RPC events and replacement, and PTY startup/resume obey the existing contracts; ordinary extension writes remain on stderr in text, JSON and RPC modes
+- **AND** Bash, both Codemode languages, MCP permissions, writable transcript adoption and stock Pi reopen keep their existing outcomes without a Node executable on the target PATH unless the fixture or a user-selected integration explicitly requires Node
+
+<!-- focused-spec:id=PH-28.bun-network -->
+#### Scenario: The Bun CLI respects the Pi HTTP settings
+- **WHEN** controlled requests use the profile HTTP proxy, loopback bypass, and configured idle timeout
+- **THEN** proxied and bypassed requests take their intended routes, a stalled response fails within the tested budget, and no partial error answer is emitted on stdout

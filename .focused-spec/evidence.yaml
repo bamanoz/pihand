@@ -68,7 +68,7 @@ scopes:
         - "node-test::test/eval.test.ts::PH-18 retains Python state, bridges shared tools, and resets only Python on timeout"
     PH-19.package-version:
       evidence:
-        - "node-test::test/cli.test.ts::PH-19 both version flags print the package version without Bun"
+        - "node-test::test/cli.test.ts::PH-19 Bun entry reports the package version without starting workers"
     PH-20.dirty-denial:
       evidence:
         - "node-test::test/release-local.test.ts::PH-20 dirty source cannot produce a local release or tag"
@@ -84,3 +84,85 @@ scopes:
     PH-23.bash-mcp-diagnostics:
       evidence:
         - "node-test::test/bash-mcp.test.ts::PH-23 Bash MCP emits correlated content-free diagnostics"
+    PH-26.print-output:
+      evidence:
+        - "node-test::test/startup-output.test.ts::PH-26 keeps print and JSON output clean while extensions write"
+    PH-26.rpc-output:
+      evidence:
+        - "node-test::test/startup-output.test.ts::PH-26 keeps RPC startup and replacement output clean while extensions write"
+    PH-26.print-error:
+      evidence:
+        - "node-test::test/startup-output.test.ts::PH-26 reports a failed print request on stderr and exits nonzero"
+    PH-25.bash-rewrite:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 adopts a complete Bash transcript rewrite and stock Pi resumes it"
+    PH-25.codemode-parity:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 gives both Codemode languages the same writable transcript and stock handoff"
+        - "node-test::test/context-transcript.test.ts::PH-25 shares the cell path with nested Bash and removes it before the next request"
+    PH-25.replay-compaction:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 replays transcript revisions into native overflow compaction"
+        - "node-test::test/context-transcript.test.ts::PH-25 feeds the edited branch to native threshold compaction"
+    PH-25.stock-resume:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 adopts a complete Bash transcript rewrite and stock Pi resumes it"
+    PH-25.denial:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 RPC abort removes an abandoned edit and replacement sessions remain editable"
+        - "node-test::test/context-transcript.test.ts::PH-25 does not adopt a rewrite from a nonzero Bash invocation or a failed Eval cell"
+        - "node-test::test/context-transcript.test.ts::PH-25 rejects two independently edited files from a parallel native tool batch"
+        - "node-test::test/context.test.ts::PH-08 rejects invalid edits and rolls back a failed parent without touching sibling history"
+    PH-25.rollback:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 restores the last accepted transcript after provider rejection"
+        - "node-test::test/context-transcript.test.ts::PH-25 does not classify an unrelated HTTP 400 as rejected history"
+        - "node-test::test/context-transcript.test.ts::PH-25 keeps the working revision across native transient retry"
+    PH-25.edit-feedback:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 rejects two independently edited files from a parallel native tool batch"
+        - "node-test::test/context-transcript.test.ts::PH-25 restores the last accepted transcript after provider rejection"
+        - "node-test::test/context-transcript.test.ts::PH-25 does not classify an unrelated HTTP 400 as rejected history"
+        - "node-test::test/context-transcript.test.ts::PH-25 keeps the working revision across native transient retry"
+    PH-25.terminal-notice:
+      evidence:
+        - "node-test::test/resume.test.ts::PH-25 shows a terminal notice only for an accepted rewrite"
+    PH-25.crash-cleanup:
+      evidence:
+        - "node-test::test/transcript-cleanup.test.ts::PH-25 reaps a killed edit without touching a live session or native history"
+        - "node-test::test/transcript-cleanup.test.ts::PH-25 reaps only verified publication staging files"
+    PH-25.diagnostics:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 reports correlated content-free transcript outcomes"
+    PH-07.checkpoint-file:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-07 replaces the editable prefix with a model-written summary and reopens it"
+    PH-25.prompt-access:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 explains transcript access in the system prompt for the active routes"
+    PH-04.interactive-progress:
+      evidence:
+        - "node-test::test/resume.test.ts::PH-04 sends progress instructions only in the interactive terminal"
+    PH-25.legacy-removal:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-25 removes the former context tool from both Codemode languages"
+    PH-02.llama-sdk-exception:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-02 SDK startup omits only the implicit llama.cpp integration"
+    PH-27.ipc-environment:
+      evidence:
+        - "node-test::test/bun-runtime.test.ts::PH-27 in-process Bash strips launch IPC environment"
+        - "node-test::test/bash-mcp.test.ts::PH-27 Bash MCP and transcript rewrite finish once under Bun"
+    PH-27.bash-lifecycle:
+      evidence:
+        - "node-test::test/bun-runtime.test.ts::PH-27 cancellation resets active but not idle Bash"
+    PH-28.bun-cli:
+      evidence:
+        - "node-test::test/bun-runtime.test.ts::PH-28 the Bun build exposes the installed CLI without Node on PATH"
+        - "node-test::test/context-transcript.test.ts::PH-25 gives both Codemode languages the same writable transcript and stock handoff"
+        - "node-test::test/startup-output.test.ts::PH-26 keeps print and JSON output clean while extensions write"
+        - "node-test::test/startup-output.test.ts::PH-26 keeps RPC startup and replacement output clean while extensions write"
+        - "node-test::test/resume.test.ts::the interactive quit hint resumes the same session through ph"
+    PH-28.bun-network:
+      evidence:
+        - "node-test::test/bun-runtime.test.ts::PH-28 Bun honors proxy bypass and idle timeout"

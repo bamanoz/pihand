@@ -1,10 +1,11 @@
-#!/usr/bin/env node
-import { spawnSync } from 'node:child_process';
-import type { SettingsManager as PiSettingsManager } from '@earendil-works/pi-coding-agent';
+#!/usr/bin/env bun
 import { createDiagnostics } from '../src/diagnostics.js';
-import { packageVersion } from '../src/version.js';
+import { packageVersion } from '../src/startup/version.js';
 
+if (!process.versions.bun) { console.error('ph: Bun is required (>=1.4.4).'); process.exit(1); }
 const args = process.argv.slice(2);
+const attached = process.platform === 'win32' && process.connected
+  ? await (await import('../src/startup/supervisor.js')).attachSupervisor(args) : undefined;
 const commandArgs: string[] = [];
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -24,7 +25,7 @@ if (args.length === 1 && (args[0] === '--version' || args[0] === '-v')) {
   }
 } else {
   const status = commandArgs[0] === 'mcp' && (commandArgs[1] === 'tools' || commandArgs[1] === 'call')
-    ? await (await import('../src/bash-mcp.js')).bashMcpCommand(commandArgs)
+    ? await (await import('../src/bash/mcp.js')).bashMcpCommand(commandArgs)
     : undefined;
   if (status === undefined) await runPi();
   else process.exitCode = status;
@@ -33,10 +34,9 @@ if (args.length === 1 && (args[0] === '--version' || args[0] === '-v')) {
 async function runPi() {
   process.env.PI_SKIP_VERSION_CHECK = '1';
   const { main, parseArgs, SettingsManager } = await import('@earendil-works/pi-coding-agent');
-  const { profileExtension } = await import('../src/extension.js');
-  const { workerPath } = await import('../src/omp-runtime.js');
-  const { installCliCommandHints } = await import('../src/resume-hint.js');
-  const { installStartupBrand } = await import('../src/startup-brand.js');
+  const { profileExtension } = await import('../src/profile/extension.js');
+  const { installCliCommandHints } = await import('../src/startup/command-hints.js');
+  const { installStartupBrand } = await import('../src/startup/brand.js');
 
   const command = commandArgs[0];
   const subcommands = new Set(['auth', 'install', 'remove', 'uninstall', 'list', 'config', 'update', 'mcp']);
@@ -61,67 +61,61 @@ async function runPi() {
   }
 
   let mainHelp = false;
+  let working = false;
   if (command === undefined || !subcommands.has(command)) {
     const separator = args.indexOf('--');
     const parsed = parseArgs(commandArgs);
     mainHelp = parsed.help === true;
+    working = !parsed.help && !parsed.version && parsed.listModels === undefined && !parsed.export;
     if (parsed.noTools || parsed.noBuiltinTools || parsed.noExtensions ||
         parsed.noMcp || parsed.systemPrompt !== undefined || parsed.appendSystemPrompt?.length || parsed.promptTemplates?.length) {
       fail('Tool, prompt, and resource overrides are not supported by the pihand profile.');
     }
     if (parsed.extensions?.includes('builtin:codemode')) fail('pihand supplies its own codemode replacement; builtin:codemode is not supported.');
-    if (!parsed.help && !parsed.version && !parsed.listModels && !parsed.export) {
-      const version = spawnSync('bun', ['--version'], { encoding: 'utf8', timeout: 5000 });
-      const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version.stdout ?? '');
-      const [major, minor, patch] = match?.slice(1).map(Number) ?? [0, 0, 0];
-      if (version.status !== 0 || major < 1 || (major === 1 && (minor < 4 || (minor === 4 && patch < 4)))) {
-        fail('Bun >=1.4.4 must be installed on PATH for the OMP workers.');
+    if (working) {
+      const [major, minor, patch] = process.versions.bun!.split('.').map(Number);
+      if (major < 1 || (major === 1 && (minor < 4 || (minor === 4 && patch < 4)))) fail('Bun >=1.4.4 is required.');
+      const { workingMode } = await import('../src/startup/mode.js');
+      if (!attached && process.platform === 'win32' && workingMode(parsed) === 'tui' && !parsed.diagnostics.some(d => d.type === 'error')) {
+        const { supervise } = await import('../src/startup/supervisor.js');
+        const { resolveProfile, startupPath } = await import('../src/startup/session-selection.js');
+        const { agentDir, args: rest } = resolveProfile(args, process.cwd());
+        const native = parseArgs(rest);
+        const resumeArgs = restartArgs(native, agentDir, startupPath);
+        process.exitCode = await supervise(process.argv[1]!, args, resumeArgs);
+        return;
       }
-      const runtime = spawnSync('bun', [workerPath, 'check'], { stdio: 'ignore', timeout: 10000 });
-      if (runtime.status !== 0) fail('Cannot load the OMP workers. Reinstall pihand with optional dependencies on a supported platform.');
+      try { await import('@oh-my-pi/pi-natives'); }
+      catch { fail('Cannot load the OMP native addon. Reinstall pihand with optional dependencies on a supported platform.'); }
     }
     args.splice(separator === -1 ? args.length : separator, 0, '--no-prompt-templates');
   }
 
-  // Pi 1.9's CLI does not expose a settings overlay in MainOptions. Apply the profile at
-  // the effective getters, including after trust resolution, reload and session switches.
-  // This affects only this process and never rewrites user or project settings.
-  const getProjectSettings = SettingsManager.prototype.getProjectSettings;
-  const getDefaultTools = SettingsManager.prototype.getDefaultTools;
-  const pihandDefaultTools = ['bash', 'codemode'];
-  Object.assign(SettingsManager.prototype, {
-    getDefaultTools(this: PiSettingsManager) {
-      const entries = this.getSettings().defaultTools;
-      if (entries === undefined) return [...pihandDefaultTools];
-      // Pi resolves a modifier-only list against its stock tools. Substitute just
-      // that base; plain lists (including []) still go through Pi's own resolver.
-      if (!Array.isArray(entries) || entries.length === 0 || !entries.every(entry =>
-        typeof entry === 'string' && (entry[0] === '+' || entry[0] === '-'))) {
-        return getDefaultTools.call(this);
-      }
-      const profile = this.getGlobalSettings().defaultTools;
-      const selected = new Set(Array.isArray(profile) && profile.length === 0 ? [] : pihandDefaultTools);
-      for (const entry of entries) {
-        if (entry.length === 1) continue;
-        if (entry[0] === '+') selected.add(entry.slice(1));
-        else selected.delete(entry.slice(1));
-      }
-      return [...selected];
-    },
-    getProjectSettings(this: PiSettingsManager) {
-      const settings = getProjectSettings.call(this);
-      return { ...settings, extensions: [...(settings.extensions ?? []), '-builtin:codemode'] };
-    },
-    getCompactionEnabled: () => true,
-    getCacheWarmingMode: () => 'off',
-  });
+  const { installProfileSettings } = await import('../src/startup/profile-settings.js');
+  installProfileSettings(SettingsManager);
   installStartupBrand();
   const restoreCommandHints = installCliCommandHints({ help: mainHelp });
-  const restoreMcpHelp = command === 'mcp' ? (await import('../src/bash-mcp.js')).installMcpHelp() : () => {};
+  const restoreMcpHelp = command === 'mcp' ? (await import('../src/bash/mcp.js')).installMcpHelp() : () => {};
   try {
-    await main(args, { extensionFactories: [{ name: 'pihand', factory: profileExtension, hidden: true }] });
+    if (working) {
+      const result = await (await import('../src/startup/run.js')).runWorkingSession(args, attached);
+      if (result !== undefined) process.exitCode = result;
+    } else await main(args, { extensionFactories: [{ name: 'pihand', factory: profileExtension, hidden: true }] });
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
   } finally {
     restoreMcpHelp();
     restoreCommandHints();
   }
+}
+
+// Carry only public, reproducible options. Paths are anchored at initial launch;
+// credentials and unknown flags are not reconstructed or silently dropped.
+function restartArgs(parsed: import('@earendil-works/pi-coding-agent').Args, agentDir: string,
+  startupPath: (cwd: string, path: string) => string): string[] | undefined {
+  if (parsed.apiKey || parsed.unknownFlags.size || parsed.noSession) return;
+  const args = ['--agent-dir', agentDir, ...parsed.resumeFlags];
+  if (parsed.offline) args.push('--offline');
+  if (parsed.sessionDir) args.push('--session-dir', startupPath(process.cwd(), parsed.sessionDir));
+  return args;
 }

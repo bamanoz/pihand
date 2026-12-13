@@ -43,7 +43,7 @@ test('PH-05 applies Pi tool selection and trusted project precedence', async t =
     assert.match(run.stdout, /SELECTION_OK/);
     for (const request of f.requests) {
       assert.deepEqual(names(request), expected, JSON.stringify({ settings, project, args }));
-      assert.equal(system(request).includes('Use context_memory inside codemode'), expected.some(name => name === 'codemode'));
+      assert.equal(system(request).includes('await context_path()'), expected.some(name => name === 'codemode'));
     }
     if (args[0] === '--exclude-tools') {
       assert.match(result(f.requests.at(-1)!, 'excluded_bash'), /^false\s+.*bash/is);
@@ -129,7 +129,7 @@ test('PH-05 MCP auto-activation honors the native switch and hard exclusion', as
     if (auto && !excluded) {
       f.script(request => {
         assert.deepEqual(names(request), ['bash', 'codemode']);
-        return evalCell('mcp_echo', 'print((await tool.mcp__fixture__echo({value:"ECHO_OK"})).structuredContent.echo); print((await api()).includes("context_memory"));');
+        return evalCell('mcp_echo', 'print((await tool.mcp__fixture__echo({value:"ECHO_OK"})).structuredContent.echo); print(typeof context_path === "function" && !(await api()).includes("context_memory"));');
       }, request => {
         assert.match(result(request, 'mcp_echo'), /^ECHO_OK\s+true\s*$/);
         return text('MCP_OK');
@@ -137,8 +137,8 @@ test('PH-05 MCP auto-activation honors the native switch and hard exclusion', as
     } else {
       f.script(request => {
         assert.deepEqual(names(request), ['bash']);
-        assert.doesNotMatch(system(request), /Use context_memory/);
-        return toolCall('unavailable_bridge', 'codemode', { language: 'js', code: 'print(await tool.context_memory({action:"list"}));' });
+        assert.doesNotMatch(system(request), /context_path/);
+        return toolCall('unavailable_bridge', 'codemode', { language: 'js', code: 'print(await context_path());' });
       }, request => {
         assert.deepEqual(names(request), ['bash']);
         assert.match(result(request, 'unavailable_bridge'), /unknown|not found|not available/i);

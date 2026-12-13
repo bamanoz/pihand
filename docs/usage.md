@@ -7,7 +7,7 @@
 Install [`pihand` from npm](https://www.npmjs.com/package/pihand) or run the same command to upgrade the CLI and its bundled runtimes:
 
 ```sh
-npm install --global --include=optional pihand
+bun install --global pihand
 ph --version
 ```
 
@@ -27,6 +27,8 @@ See the [README quickstart](../README.md#quickstart) for runtime prerequisites a
 
 Pi's session-directory overrides still apply. Pi can read the project's `sessionDir` setting before trust is resolved; this does not authorize project code. Shell variables and language bindings are live process state, not session history. Reopening a session created with `codemode` retains its conversation, committed context edits, and tool display details, not the workers. Start a new session rather than reopening a pre-change `eval` session; there is no migration or alias.
 
+Windows is not a qualified platform for 0.3.0. The experimental Windows interactive terminal path runs under a restart supervisor. In a saved idle session, `/restart` reopens the same native Pi session after the old agent stops. It does not replay the initial prompt or restore live shell/kernel state. Print, JSON, RPC, and non-Windows runs are not supervised.
+
 ## Bash and Codemode
 
 By default the model sees `bash` and `codemode`. These are model tools, not shell subcommands. The Codemode parameters are `{ language, code, title?, timeout? }` with `language` set to `js` or `py`. pihand replaces Pi's stock QuickJS tool; it shares Pi's activation and presentation settings, not its script format, globals, or sandbox. `codemode.inlineBudget` is not used by pihand.
@@ -41,7 +43,7 @@ Set `codemode.mode` in the selected Pi profile's `settings.json` (normally `~/.p
 
 `on` (the default) keeps active direct tools visible. `only` hides active tools that Codemode can call; with the default selection the model sees only `codemode`, and `sh()` still uses the same Bash. Model-only tools are not moved into Codemode. Use `/reload` in the TUI to reload the setting.
 
-`defaultTools` selects which tools start active. Plain lists replace the selection (for example `["bash"]`); a list of `+name` / `-name` entries modifies the inherited selection. `ph` uses `bash` and `codemode` as its fallback. `--tools` and `--exclude-tools` use Pi's native CLI precedence. To hard-disable Codemode for one launch, use `ph --exclude-tools codemode`. To keep it off in a profile, explicitly drop it from the selection (for example `"defaultTools": ["-codemode"]`) and set `"autoEnableCodemode": false` beside `mcpServers` in `mcp.json`. The latter alone does not turn off a manually selected or default-active Codemode. Changes to the startup selection are clearest in a fresh session; Pi `/reload` does not deactivate tools merely removed from defaults. `context_memory` requires an active Codemode; Pi's automatic compaction still runs without it.
+`defaultTools` selects which tools start active. Plain lists replace the selection (for example `["bash"]`); a list of `+name` / `-name` entries modifies the inherited selection. `ph` uses `bash` and `codemode` as its fallback. `--tools` and `--exclude-tools` use Pi's native CLI precedence. To hard-disable Codemode for one launch, use `ph --exclude-tools codemode`. To keep it off in a profile, explicitly drop it from the selection (for example `"defaultTools": ["-codemode"]`) and set `"autoEnableCodemode": false` beside `mcpServers` in `mcp.json`. The latter alone does not turn off a manually selected or default-active Codemode. Changes to the startup selection are clearest in a fresh session; Pi `/reload` does not deactivate tools merely removed from defaults. Pi’s automatic compaction still runs without Codemode.
 
 | Surface | State and behavior |
 | --- | --- |
@@ -82,8 +84,22 @@ Pi's native project trust governs project extensions, packages, and MCP. Use `/t
 
 Extensions that require direct provider tool declarations, replace the system prompt or provider payload, or override pihand's tools or compaction may not be compatible. Automatic prompt-template loading is disabled; Pi's context-file and skill discovery remain available.
 
+In print, JSON, and RPC modes, ordinary extension logs and writes to the JavaScript stdout stream go to stderr. Stdout carries the answer or the machine-readable output, including during plugin startup. This does not isolate extensions or redirect writes directly to the operating system's file descriptor.
+
+Package themes still work in the running chat. On Pi 1.10.0, the session picker and project trust prompt shown before the chat may use fallback colors. This does not change the saved theme, the selected session, or project trust.
+
 ## Context and diagnostics
 
-The model can use `context_memory` inside Codemode to replace one bulky earlier tool result or submit a checkpoint for the next request. Edits take effect only after the parent cell succeeds and do not rewrite raw session history. The model sees a fresh context and usage meter on ordinary requests; Pi still handles automatic compaction and recoverable context overflow.
+The model can rewrite the dialogue, including reordering messages, replacing one result, or substituting a summary. Read and write the invocation-local JSON file through `$PIHAND_CONTEXT_FILE` in model Bash or `await context_path()` in Codemode JavaScript and Python. An allowed nested `sh()` shares its cell’s file. Edit the `messages` array, leave `version` and `revision` alone, and preserve the task and constraints. The file is not available in the user’s `!` shell. The former `context_memory` tool is no longer provided.
+
+The next ordinary request automatically tries a valid edit from a successful call, preserving the current tool batch. Invalid edits are not adopted. If multiple successful calls edit the transcript in one tool batch, none of those edits is accepted. Recognized provider history rejection restores the previous prefix and retries once without executing tools again. In either case, pihand adds a one-time notice beside the context meter in the next model request; the notice is not saved to the session. The native context meter, automatic compaction, and recoverable overflow handling remain in use.
+
+Once an edit is accepted, the interactive chat shows `Context edited.` without changing the messages already on screen. Reopen or navigate the session to see the revised conversation. The notice is not saved or sent to the model.
+
+After an abrupt exit, the next working launch removes marked private drafts and staging files when it can confirm their owner is gone on the same boot. On macOS and Linux, live or reused PIDs and unmarked, linked, or ambiguous files are left untouched. If ownership cannot be checked (including on other platforms), automatic recovery skips those files.
+
+After `ph` exits, open the same native JSONL with stock Pi 1.10.0 and the same profile. No extension, converter, or sidecar is needed. The edited branch is the default; original entries remain available in the session tree. Use one writer at a time; the atomic file replacement is not a lock or a power-loss guarantee. Shell and Codemode keep local process authority, and transcript validation is not a sandbox.
+
+The SDK-backed working-session launcher does not implicitly load Pi’s built-in llama.cpp provider or `/llama` on Pi 1.10.0. Explicit providers and extensions continue to work; standalone Pi and existing profile data are unchanged.
 
 Set `PIHAND_DIAGNOSTICS=1` for structured diagnostic events on stderr. `extension.profile_check` records the effective `codemode_mode`, `codemode_active`, and `bash_direct`; `eval.run` records cell outcomes and timing, and `mcp.bash.dispatch` records Bash MCP call outcomes and timing without server names or payloads. pihand does not export telemetry. This does not change what you choose to send to a configured model provider.

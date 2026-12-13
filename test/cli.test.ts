@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { fixture, text, toolCall } from './fixture-provider.js';
 
 test('PH-01 top-level help uses ph and preserves the Pi profile override', async (t) => {
@@ -18,15 +19,19 @@ test('PH-01 top-level help uses ph and preserves the Pi profile override', async
 
 const manifest = async () => JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
 
-test('PH-19 both version flags print the package version without Bun', async (t) => {
+test('PH-19 Bun entry reports the package version without starting workers', async (t) => {
   const f = await fixture(t);
-  const path = join(f.root, 'only-node');
+  const path = join(f.root, 'empty-path');
   await mkdir(path);
-  await symlink(process.execPath, join(path, 'node'));
+  const bun = spawnSync('bun', ['-e', 'console.log(process.execPath)'], { encoding: 'utf8' });
+  assert.equal(bun.status, 0, bun.stderr);
+  const cli = new URL('../bin/pihand.js', import.meta.url);
   const expected = (await manifest()).version;
   for (const flag of ['--version', '-v']) {
-    const run = await f.command([flag], { env: { PATH: path } });
-    assert.equal(run.code, 0, run.stderr);
+    const run = spawnSync(bun.stdout.trim(), ['--no-env-file', fileURLToPath(cli), flag], {
+      cwd: f.cwd, env: { ...f.env, PATH: path }, encoding: 'utf8', timeout: 4000,
+    });
+    assert.equal(run.status, 0, run.stderr);
     assert.equal(run.stdout, expected + '\n');
     assert.equal(run.stderr, '');
   }
@@ -66,11 +71,11 @@ test('version diagnoses invalid package identity without leaking the manifest', 
   const f = await fixture(t);
   const token = 'PRIVATE_VERSION_SENTINEL';
   await writeFile(join(f.cwd, 'package.json'), JSON.stringify({ type: 'module', name: 'pihand', version: token }));
-  for (const file of ['bin/pihand.js', 'src/version.js', 'src/diagnostics.js']) {
-    await mkdir(join(f.cwd, 'dist', file.split('/')[0]), { recursive: true });
+  for (const file of ['bin/pihand.js', 'src/startup/version.js', 'src/diagnostics.js']) {
+    await mkdir(join(f.cwd, 'dist', file.slice(0, file.lastIndexOf('/'))), { recursive: true });
     await copyFile(new URL('../' + file, import.meta.url), join(f.cwd, 'dist', file));
   }
-  const result = spawnSync(process.execPath, [join(f.cwd, 'dist/bin/pihand.js'), '-v'], {
+  const result = spawnSync('bun', ['--no-env-file', join(f.cwd, 'dist/bin/pihand.js'), '-v'], {
     cwd: f.cwd, env: { ...f.env, PIHAND_DIAGNOSTICS: '1' }, encoding: 'utf8', timeout: 4000,
   });
   assert.equal(result.status, 1, result.stderr);

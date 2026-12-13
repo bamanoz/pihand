@@ -2,7 +2,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, request, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { ExtensionAPI, ExtensionToolContext } from '@earendil-works/pi-coding-agent';
-import type { Diagnostics } from './diagnostics.js';
+import type { Diagnostics } from '../diagnostics.js';
 
 export const mcpPort = 'PIHAND_BASH_MCP_PORT';
 export const mcpToken = 'PIHAND_BASH_MCP_TOKEN';

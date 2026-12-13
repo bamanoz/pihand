@@ -27,14 +27,13 @@ async function repoFixture(t: TestContext, lockVersion = '0.1.1', publication?: 
   const packageText = JSON.stringify({ name: 'pihand', version: '0.1.1', private: !publication,
     ...(publication ? { license: 'MIT', publishConfig: publication } : {}), bin: { ph: 'dist/bin/pihand.js' } });
   await writeFile(join(cwd, 'package.json'), packageText);
-  await writeFile(join(cwd, 'package-lock.json'), JSON.stringify({ name: 'pihand', version: lockVersion,
-    lockfileVersion: 3, packages: { '': { name: 'pihand', version: lockVersion, ...(publication ? { license: 'MIT' } : {}) } } }));
+  if (lockVersion === '0.1.1') await writeFile(join(cwd, 'bun.lock'), '{"lockfileVersion":2}\n');
   await writeFile(join(cwd, 'source.txt'), 'committed input\n');
   await writeFile(join(cwd, '.gitignore'), 'ignored.txt\n');
   git('init', '-q');
   git('config', 'user.name', 'Release fixture');
   git('config', 'user.email', 'fixture@example.invalid');
-  git('add', 'package.json', 'package-lock.json', 'source.txt', '.gitignore');
+  git('add', '.');
   if (publication) {
     await writeFile(join(cwd, 'LICENSE'), 'MIT fixture license text\n');
     git('add', 'LICENSE');
@@ -100,36 +99,41 @@ test('release refuses mismatched metadata and preserves existing tags and output
 
 async function fixtureTools(f: Awaited<ReturnType<typeof repoFixture>>, fail = false, packedManifestOverride?: string) {
   const add = (name: string, body: string) => writeFile(join(f.bin, name), '#!/bin/sh\nset -eu\n' + body + '\n', { mode: 0o755 });
-  await Promise.all([add('bun', 'printf "1.4.4\\n"'), add('python3', 'printf "Python 3.13.7\\n"'), add('expect', 'printf "expect version 5.45.4\\n"')]);
-  const shellLiteral = (value: string) => "'" + value.replaceAll("'", "'\"'\"'") + "'";
-  await add('npm', `printf '%s\\n' "$1" >> ${shellLiteral(f.npmTrace)}\n` + String.raw`
+  await Promise.all([add('python3', 'printf "Python 3.13.7\n"'), add('expect', 'printf "expect version 5.45.4\n"')]);
+  const shellLiteral = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
+  await add('bun', `printf 'bun:%s\n' "$1" >> ${shellLiteral(f.npmTrace)}
 case "$1" in
-  --version) printf '11.0.0\n';;
-  ci)
-    test "$2" = '--include=optional'; test "$(cat source.txt)" = 'committed input'; test ! -e ignored.txt
-    mkdir -p dist/test node_modules
-    printf '%s\n' "require('node:test')('release installed ph runs Bash and Eval', () => { require('node:assert').ok(require('node:fs').existsSync(process.env.PIHAND_BIN)) })" > dist/test/cli.test.js
-    ;;
-  run) case "$2" in test|spec:validate|spec:verify|spec:runner-test) :;; *) exit 9;; esac;;
-  pack)
-    test "$2" = '--json'; test "$3" = '--pack-destination'; mkdir -p package/dist/bin
-    ${packedManifestOverride === undefined ? 'cp package.json package/package.json' :
-      "printf '%s' " + shellLiteral(packedManifestOverride) + ' > package/package.json'}
-    license_row=''
-    if test -f LICENSE; then cp LICENSE package/LICENSE; license_row=',{"path":"LICENSE"}'; fi
+  --version) echo 1.4.4;;
+  --no-env-file) test "$2" = run;;
+  pm)
+    test "$2" = pack; test "$3" = --ignore-scripts; test "$4" = --destination
+    mkdir -p package/dist/bin
+    ${packedManifestOverride === undefined ? 'cp package.json package/package.json' : "printf '%s' " + shellLiteral(packedManifestOverride) + ' > package/package.json'}
+    if test -f LICENSE; then cp LICENSE package/LICENSE; fi
     printf '%s\n' '#!/bin/sh' 'case "$1" in --version|-v) echo 0.1.1;; --help) echo "ph - pihand";; *) exit 8;; esac' > package/dist/bin/pihand.js
     chmod +x package/dist/bin/pihand.js
-    tar -cf "$4/pihand-0.1.1.tgz" package
-    printf '%s%s%s\n' '[{"name":"pihand","version":"0.1.1","filename":"pihand-0.1.1.tgz","files":[{"path":"dist/bin/pihand.js"}' "$license_row" ']}]'
-    ;;
+    tar -cf "$5/pihand-0.1.1.tgz" package;;
   install)
-    test "$2" = '--global'; test "$3" = '--prefix'; test "$5" = '--include=optional'; test ! -e node_modules
-    test -z "$(ls -A "$4")"
-    tar -xf "$6" -C "$4"; mkdir "$4/bin"; cp "$4/package/dist/bin/pihand.js" "$4/bin/ph"
-    ;;
+    if test "$2" = --global; then
+      mkdir -p "$BUN_INSTALL/bin"
+      cp package/dist/bin/pihand.js "$BUN_INSTALL/bin/ph"
+    else
+      test "$2" = --frozen-lockfile; test "$(cat source.txt)" = 'committed input'; test ! -e ignored.txt
+      mkdir -p dist/test node_modules
+      printf '%s\n' "require('node:test')('release installed ph runs Bash and Eval', () => { require('node:assert').ok(require('node:fs').existsSync(process.env.PIHAND_BIN)) })" > dist/test/cli.test.js
+    fi;;
   *) exit 9;;
-esac
-`.replace('tar -xf "$6"', fail ? 'exit 9; tar -xf "$6"' : 'tar -xf "$6"'));
+esac`);
+  await add('npm', `printf 'npm:%s\n' "$1" >> ${shellLiteral(f.npmTrace)}
+case "$1" in
+  --version) echo 11.0.0;;
+  install)
+    ${fail ? 'exit 9;' : ''}
+    test "$2" = --global; test "$3" = --prefix; test "$5" = --include=optional; test ! -e node_modules
+    test -z "$(ls -A "$4")"
+    tar -xf "$6" -C "$4"; mkdir "$4/bin"; cp "$4/package/dist/bin/pihand.js" "$4/bin/ph";;
+  *) exit 9;;
+esac`);
 }
 
 test('release finalizes an exact commit-bound artifact and annotated tag after smoke', async t => {
@@ -192,7 +196,7 @@ test('PH-22 public npm candidate is verified without publishing or tagging', asy
   assert.equal(receipt.tag, null);
   assert.equal(f.git('tag', '--list'), '');
   assert.deepEqual((await readFile(f.npmTrace, 'utf8')).trim().split('\n'),
-    ['--version', 'ci', 'run', 'run', 'run', 'run', 'pack', 'install']);
+    ['npm:--version', 'bun:--version', 'bun:install', 'bun:--no-env-file', 'bun:--no-env-file', 'bun:--no-env-file', 'bun:--no-env-file', 'bun:pm', 'npm:install', 'bun:install']);
   assert.deepEqual(await readdir(f.output), ['pihand-0.1.1']);
 });
 

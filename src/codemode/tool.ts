@@ -1,10 +1,12 @@
 import { join } from 'node:path';
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
-import { EvalActivity, evalRenderers, type EvalDetails, type EvalRenderState } from './eval-display.js';
-import type { Diagnostics } from './diagnostics.js';
-import type { PythonInbound, PythonOutbound, SessionSnapshot, ToolReply, WorkerInbound, WorkerOutbound } from './omp-protocol.js';
-import { OmpRuntime, WorkerFailure } from './omp-runtime.js';
+import { EvalActivity, evalRenderers, type EvalDetails, type EvalRenderState } from './display.js';
+import type { Diagnostics } from '../diagnostics.js';
+import type { PythonInbound, PythonOutbound, SessionSnapshot, ToolReply, WorkerInbound, WorkerOutbound } from './protocol.js';
+import { WorkerRuntime } from './worker-runtime.js';
+import { ExecutionFailure } from '../execution-failure.js';
+import type { TranscriptAccess } from '../transcript/access.js';
 
 export const evalParameters = Type.Object({
   language: Type.Union([Type.Literal('js'), Type.Literal('py')]),
@@ -18,7 +20,12 @@ const prelude = {
   source: `globalThis.api = name => globalThis.__omp_call_tool__('__pihand_api__', { name });`,
 };
 
-export function createEvalTool(runtime: OmpRuntime<WorkerInbound, WorkerOutbound>, python: OmpRuntime<PythonInbound, PythonOutbound>, diagnostics: Diagnostics, present: NonNullable<ToolDefinition['prepareLoadout']>): ToolDefinition<typeof evalParameters, EvalDetails, EvalRenderState> {
+const contextPrelude = {
+  name: 'pihand-transcript', exports: ['context_path'],
+  source: "globalThis.context_path = () => globalThis.__omp_call_tool__('__pihand_context_path__', {});",
+};
+
+export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbound>, python: WorkerRuntime<PythonInbound, PythonOutbound>, diagnostics: Diagnostics, present: NonNullable<ToolDefinition['prepareLoadout']>, transcript?: TranscriptAccess): ToolDefinition<typeof evalParameters, EvalDetails, EvalRenderState> {
   return {
     ...evalRenderers,
     name: 'codemode', label: 'Codemode', exposure: 'model-only', defaultActive: false, parameters: evalParameters,
@@ -28,7 +35,8 @@ export function createEvalTool(runtime: OmpRuntime<WorkerInbound, WorkerOutbound
     async execute(runId, { language, code, timeout = 60 }, signal, onUpdate, ctx) {
       const finish = diagnostics.start('eval.run', language);
       const activity = new EvalActivity(onUpdate);
-      const snapshot: SessionSnapshot = { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId(), preludes: [prelude] };
+      const contextPath = await transcript?.path(runId, 'codemode', signal);
+      const snapshot: SessionSnapshot = { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId(), preludes: transcript ? [prelude, contextPrelude] : [prelude] };
       const request: WorkerInbound = { type: 'run', runId, code, filename: join(ctx.cwd, `pihand-cell-${encodeURIComponent(runId)}.js`), snapshot };
       const controller = new AbortController();
       const nestedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
@@ -42,9 +50,13 @@ export function createEvalTool(runtime: OmpRuntime<WorkerInbound, WorkerOutbound
       };
       const reply = async (name: string, args: unknown): Promise<ToolReply> => {
         const shell = name === '__shell__';
-        const complete = name === '__pihand_api__' ? undefined : activity.begin(shell ? 'bash' : name);
+        const complete = name === '__pihand_api__' || name === '__pihand_context_path__' ? undefined : activity.begin(shell ? 'bash' : name);
         try {
           nestedSignal.throwIfAborted();
+          if (name === '__pihand_context_path__') {
+            if (!contextPath) throw new Error('No editable transcript for this invocation');
+            return { ok: true, value: contextPath };
+          }
           if (name === '__pihand_api__') {
             const selected = (args as { name?: unknown } | null)?.name;
             if (selected === undefined) return { ok: true, value: ctx.tools.map(tool => tool.name).sort() };
@@ -72,7 +84,7 @@ export function createEvalTool(runtime: OmpRuntime<WorkerInbound, WorkerOutbound
         if (language === 'py') {
           const timeoutMs = timeout * 1000;
           const result = await python.run<Extract<PythonOutbound, { type: 'result' }>>(signal, timeoutMs + 3000,
-            (_fresh, send) => send({ type: 'run', runId, code, cwd: ctx.cwd, sessionId: snapshot.sessionId, timeoutMs }),
+            (_fresh, send) => send({ type: 'run', runId, code, cwd: ctx.cwd, sessionId: snapshot.sessionId, timeoutMs, contextEnabled: transcript !== undefined }),
             (message, send, done) => {
               if (message.runId !== runId) return;
               if (message.type === 'text') append(message.chunk);
@@ -80,14 +92,14 @@ export function createEvalTool(runtime: OmpRuntime<WorkerInbound, WorkerOutbound
               else if (message.type === 'stopping') controller.abort();
               else void reply(message.name, message.args).then(value => send({ type: 'tool-reply', id: message.id, reply: value }));
             }, { type: 'abort', runId });
-          if (result.failure) throw new WorkerFailure(result.failure.reason, result.failure.message);
+          if (result.failure) throw new ExecutionFailure(result.failure.reason, result.failure.message);
           finish('success');
         } else {
           const result = await runtime.run<Extract<WorkerOutbound, { type: 'result' }>>(signal, timeout * 1000,
             (fresh, send) => send(fresh ? { type: 'init', snapshot } : request),
             (message, send, done, fail) => {
               if (message.type === 'ready') send(request);
-              else if (message.type === 'init-failed') fail(new WorkerFailure('runtime_failure', message.error.message));
+              else if (message.type === 'init-failed') fail(new ExecutionFailure('runtime_failure', message.error.message));
               else if ('runId' in message && message.runId === runId) {
                 if (message.type === 'text') append(message.chunk);
                 else if (message.type === 'result') done(message);
@@ -100,7 +112,7 @@ export function createEvalTool(runtime: OmpRuntime<WorkerInbound, WorkerOutbound
           finish(result.ok ? 'success' : 'error', result.ok ? undefined : 'runtime_failure');
         }
       } catch (failure) {
-        const reason = failure instanceof WorkerFailure ? failure.reason : 'runtime_failure';
+        const reason = failure instanceof ExecutionFailure ? failure.reason : 'runtime_failure';
         error = reason === 'cancelled' ? 'Eval cancelled'
           : language === 'py' && reason === 'timeout' ? `Timed out after ${timeout} seconds`
           : failure instanceof Error ? failure.message : String(failure);

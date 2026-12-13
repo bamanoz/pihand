@@ -94,8 +94,8 @@ export async function fixture(t: Pick<TestContext, 'after'>, { settings, model, 
   const steps: ScriptStep[] = [];
   const failures: unknown[] = [];
   const children = new Set<ChildProcess>();
-  const executable = process.env.PIHAND_BIN ? resolve(process.env.PIHAND_BIN) : process.execPath;
-  const args = process.env.PIHAND_BIN ? [...argv] : [sourceBin, ...argv];
+  const executable = process.env.PIHAND_BIN ? resolve(process.env.PIHAND_BIN) : 'bun';
+  const args = process.env.PIHAND_BIN ? [...argv] : ['--no-env-file', sourceBin, ...argv];
   const modelDefinition = { id: 'probe', contextWindow: 128_000, maxTokens: 4096, ...model };
   const modelArgs = ['--provider', 'fixture', '--model', modelDefinition.id];
   // Allow executable discovery, but inherit no credentials, provider/proxy settings or Node hooks.
@@ -215,4 +215,15 @@ export async function fixture(t: Pick<TestContext, 'after'>, { settings, model, 
     script: (...plan: ScriptStep[]) => { steps.push(...plan); },
     entries: () => readJsonl<FileEntry>(session),
   };
+}
+
+// Pi 1.10's public test client launches its JS target with the literal 'node'.
+// Route only this exact target to Bun; keep fixture Node children and stock Pi independent.
+export async function bunRpcEnvironment(f: Awaited<ReturnType<typeof fixture>>, cli: string) {
+  const bin = join(f.root, 'rpc-test-bin');
+  await mkdir(bin, { recursive: true });
+  const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'";
+  if (process.platform === 'win32') throw new Error('Use the native Windows supervisor fixture for Windows CLI coverage');
+  await writeFile(join(bin, 'node'), '#!/bin/sh\nif [ "$1" = ' + quote(cli) + ' ]; then unset PIHAND_CONTEXT_FILE PIHAND_BASH_MCP_PORT PIHAND_BASH_MCP_TOKEN NODE_CHANNEL_FD NODE_CHANNEL_SERIALIZATION_MODE; exec bun --no-env-file "$@"; fi\nexec ' + quote(process.execPath) + ' "$@"\n', { mode: 0o700 });
+  return { ...f.env, PATH: bin + delimiter + f.env.PATH };
 }

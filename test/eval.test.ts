@@ -5,7 +5,7 @@ import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import test from 'node:test';
-import type { EvalDetails } from '../src/eval-display.js';
+import type { EvalDetails } from '../src/codemode/display.js';
 import { evalCell, fixture, text, toolCall, type FixtureRun } from './fixture-provider.js';
 
 const hasExpect = process.platform !== 'win32' && spawnSync('expect', ['-v']).status === 0;
@@ -413,7 +413,10 @@ test('PH-01 missing Python does not disable ph, JS, or Bash', { skip: process.pl
   f.script(py('call_unavailable', 'print("NOT_EXECUTED")'),
     evalCell('call_available_js', 'print(6 * 7)'),
     toolCall('call_available_bash', 'bash', { command: 'printf STILL_AVAILABLE' }), text('DONE'));
-  const run = await f.run('Check optional runtime.', [], { env: { PATH: bin, VIRTUAL_ENV: '', CONDA_PREFIX: '', DEVELOPER_DIR: f.cwd } });
+  const workerLauncher = join(f.root, 'python-worker-fixture.mjs');
+  await writeFile(workerLauncher, 'export default () => { process.execPath = ' + JSON.stringify(join(bin, 'bun')) + '; };');
+  const run = await f.run('Check optional runtime.', ['--extension', workerLauncher],
+    { env: { PATH: bin, VIRTUAL_ENV: '', CONDA_PREFIX: '', DEVELOPER_DIR: f.cwd } });
   assert.equal(run.code, 0, run.stderr);
   assertDeclarations(f);
   assert.equal(outcome(run, 'call_unavailable').isError, true, providerResult(f, 'call_unavailable'));
@@ -466,9 +469,12 @@ test('PH-08 applies a Python context edit only after the parent cell succeeds', 
   const f = await fixture(t);
   const replace = (value: string) => [
     'import json',
-    'entries = json.loads(await tool.context_memory({"action": "list"}))',
-    'target = next(entry for entry in entries if entry["toolCallId"] == "call_edit_target")',
-    'await tool.context_memory({"action": "replace", "targetId": target["id"], "content": ' + JSON.stringify(value) + '})',
+    'from pathlib import Path',
+    'file = Path(await context_path())',
+    'draft = json.loads(file.read_text())',
+    'target = next(entry for entry in draft["messages"] if entry.get("toolCallId") == "call_edit_target")',
+    'target["content"] = [{"type": "text", "text": ' + JSON.stringify(value) + '}]',
+    'file.write_text(json.dumps(draft))',
   ].join('\n');
   f.script(evalCell('call_edit_target', 'print("PY_EDIT_ORIGINAL");'),
     py('call_edit_failed', replace('PY_EDIT_REJECTED') + '\nraise ValueError("rollback")'),
@@ -483,7 +489,8 @@ test('PH-08 applies a Python context edit only after the parent cell succeeds', 
   assert.equal(run.code, 0, run.stderr);
   assert.equal(outcome(run, 'call_edit_failed').isError, true);
   assert.equal(outcome(run, 'call_edit_success').isError, false);
-  assert.equal((await f.entries()).filter(e => e.type === 'context_edit').length, 1);
+  const edits = (await f.entries()).filter(e => e.type === 'message' && e.message.role === 'toolResult' && e.message.toolCallId === 'call_edit_target');
+  assert.equal(edits.length, 2);
 });
 
 // A Python cell can ignore recoverable interrupts. Exercise OMP's forced

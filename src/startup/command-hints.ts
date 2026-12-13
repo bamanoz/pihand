@@ -11,6 +11,11 @@ export function installCliCommandHints({ help = false } = {}): () => void {
   const stdout = process.stdout;
   if (!help && !stdout.isTTY) return () => {};
   const write = stdout.write;
+  const log = console.log;
+  if (help) console.log = function (...args: unknown[]) {
+    if (args.length === 1 && typeof args[0] === 'string' && helpTitle.test(args[0])) stdout.write(args[0] + '\n');
+    else Reflect.apply(log, console, args);
+  };
   stdout.write = function (chunk: string | Uint8Array, encodingOrCallback?: BufferEncoding | WriteCallback, callback?: WriteCallback): boolean {
     let output = chunk;
     if (typeof chunk === 'string') {
@@ -25,5 +30,5 @@ export function installCliCommandHints({ help = false } = {}): () => void {
       ? write.call(stdout, output, encodingOrCallback, callback)
       : Reflect.apply(write, stdout, [output, encodingOrCallback]);
   };
-  return () => { stdout.write = write; };
+  return () => { stdout.write = write; if (help) console.log = log; };
 }

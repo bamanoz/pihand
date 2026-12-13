@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { join } from 'node:path';
 import { Settings } from '@oh-my-pi/pi-coding-agent/config/settings';
 import { checkPythonKernelAvailability, PythonKernel } from '@oh-my-pi/pi-coding-agent/eval/py/kernel';
-import type { PythonInbound, PythonOutbound, ToolReply } from './omp-protocol.js';
+import type { PythonInbound, PythonOutbound, ToolReply } from './protocol.js';
 
 type Run = Extract<PythonInbound, { type: 'run' }>;
 const maxRequestBytes = 1024 * 1024;
@@ -145,7 +145,7 @@ export function startPythonWorker(send: (message: PythonOutbound) => void) {
   }
 
   function run(request: Run) {
-    const { runId, code, cwd, sessionId, timeoutMs } = request;
+    const { runId, code, cwd, sessionId, timeoutMs, contextEnabled } = request;
     const cellId = randomUUID();
     const controller = new AbortController();
     const { signal } = controller;
@@ -173,7 +173,7 @@ export function startPythonWorker(send: (message: PythonOutbound) => void) {
           const value = await PythonKernel.start({ cwd, settings, signal, deadlineMs });
           kernel = { cwd, sessionId, value };
           signal.throwIfAborted();
-          const init = await value.execute(discovery, { cwd, signal, silent: true });
+          const init = await value.execute(discovery + (contextEnabled ? '\nasync def context_path():\n    return await _omp_asyncio.to_thread(_bridge_call, "__pihand_context_path__", {})' : ''), { cwd, signal, silent: true });
           signal.throwIfAborted();
           if (init.status !== 'ok') { await disposeKernel(); throw new Error('Python Eval discovery setup failed'); }
         }

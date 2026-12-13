@@ -13,7 +13,6 @@ type ToolEnd = Extract<RunEvent, { type: 'tool_execution_end' }>;
 type WireToolMessage = Extract<WireMessage, { role: 'tool' }>;
 type MessageEntry = Extract<FileEntry, { type: 'message' }>;
 type ToolResultEntry = MessageEntry & { message: Extract<MessageEntry['message'], { role: 'toolResult' }> };
-type ListedResult = { toolCallId: string; toolName: string; id: string };
 
 const original = 'ORIGINAL_BASH_OUTPUT';
 const replacement = 'MODEL_REPLACEMENT';
@@ -78,13 +77,16 @@ function assertToolPairs(requests: WireRequest[]): void {
   }
 }
 
-function replaceFromList(toolCallId: string, content: string): string {
-  return `
-    const results = JSON.parse(await tool.context_memory({ action: 'list' }));
-    const target = results.find(result => result.toolCallId === ${JSON.stringify(toolCallId)});
-    if (!target) throw new Error('Missing listed tool result');
-    print(await tool.context_memory({ action: 'replace', targetId: target.id, content: ${JSON.stringify(content)} }));
-  `;
+function writeEdit(code: string): string {
+  return `const fs = await import('node:fs/promises');
+    const path = await context_path(), draft = JSON.parse(await fs.readFile(path, 'utf8'));
+    ${code}
+    await fs.writeFile(path, JSON.stringify(draft));`;
+}
+function replaceFromFile(toolCallId: string, content: string): string {
+  return writeEdit(`const message = draft.messages.find(item => item.toolCallId === ${JSON.stringify(toolCallId)});
+    if (!message) throw new Error('Missing tool result');
+    message.content = [{type:'text', text:${JSON.stringify(content)}}];`);
 }
 
 function assertUnchangedPrefix(request: WireRequest, prefix: WireMessage[]): void {
@@ -96,7 +98,7 @@ test('PH-06 replaces only the selected Bash result, including after reopening', 
   f.script(
     bash('call_old', original),
     evalCell('call_unrelated', 'print("UNCHANGED_EVAL_OUTPUT")'),
-    evalCell('call_replace', replaceFromList('call_old', replacement)),
+    evalCell('call_replace', replaceFromFile('call_old', replacement)),
     text('EDIT_FINISHED'),
   );
   const run = await f.run('Read the output and replace only the first result.');
@@ -117,14 +119,10 @@ test('PH-06 replaces only the selected Bash result, including after reopening', 
   const firstEntries = await f.entries();
   const rawOld = rawToolResult(firstEntries, 'call_old');
   const rawUnrelated = rawToolResult(firstEntries, 'call_unrelated');
-  const listed = JSON.parse(contentText(toolOutcome(run, 'call_replace/1', false).content)) as ListedResult[];
-  const byCall = new Map(listed.map(({ toolCallId, toolName, id }) => [toolCallId, { id, toolName }]));
-  assert.deepEqual(byCall.get('call_old'), { id: rawOld.id, toolName: 'bash' });
-  assert.deepEqual(byCall.get('call_unrelated'), { id: rawUnrelated.id, toolName: 'codemode' });
   assert.deepEqual(rawOld.message.content, toolOutcome(run, 'call_old', false).content);
   assert.deepEqual(rawUnrelated.message.content, toolOutcome(run, 'call_unrelated', false).content);
 
-  f.script(evalCell('call_replace_eval', replaceFromList('call_unrelated', 'EVAL_REPLACEMENT')), text('REOPEN_FINISHED'));
+  f.script(evalCell('call_replace_eval', replaceFromFile('call_unrelated', 'EVAL_REPLACEMENT')), text('REOPEN_FINISHED'));
   assertFinal(await f.run('Continue the same session.'), 'REOPEN_FINISHED');
   assert.equal(f.requests.length, 6);
   const reopened = f.requests[4];
@@ -154,7 +152,6 @@ test('PH-08 rejects invalid edits and rolls back a failed parent without touchin
     contentText(entry.message.content) === 'SHARED_BRANCH_POINT');
   const rawUser = sharedEntries.find((entry) => entry.type === 'message' && entry.message.role === 'user' &&
     contentText(entry.message.content) === seedPrompt);
-  const rawOld = rawToolResult(sharedEntries, 'call_old');
   assert.ok(sharedLeaf && rawUser, 'shared branch point and actual ineligible user entry');
 
   f.script(bash('call_sibling', 'SIBLING_BASH_OUTPUT'), text('SIBLING_FINISHED'));
@@ -162,16 +159,13 @@ test('PH-08 rejects invalid edits and rolls back a failed parent without touchin
   const siblingEntries = await f.entries();
   const siblingLeaf = siblingEntries.find((entry) => entry.type === 'message' && 'content' in entry.message &&
     contentText(entry.message.content) === 'SIBLING_FINISHED');
-  const siblingResult = rawToolResult(siblingEntries, 'call_sibling');
   assert.ok(siblingLeaf);
 
-  const invalid = (targetId: string) => `await tool.context_memory({ action: 'replace', targetId: '${targetId}', content: 'FORBIDDEN' });`;
-  const cases: [id: string, code: string][] = [
-    ['call_user_target', invalid(rawUser.id)],
-    ['call_sibling_target', invalid(siblingResult.id)],
-    ['call_blank_replacement', `await tool.context_memory({ action: 'replace', targetId: '${rawOld.id}', content: '  \\n' });`],
-    ['call_blank_checkpoint', `await tool.context_memory({ action: 'checkpoint', content: '  \\n' });`],
-    ['call_failed_parent', `${replaceFromList('call_old', 'DISCARDED_AFTER_PARENT_FAILURE')}\nthrow new Error('FIXTURE_SCRIPT_FAILURE');`],
+  const cases: [id: string, code: string, failed?: boolean][] = [
+    ['call_protected_role', writeEdit("draft.messages[0].role = 'system';")],
+    ['call_stale_revision', writeEdit("draft.revision = 'stale';")],
+    ['call_broken_pair', writeEdit("draft.messages = draft.messages.filter(item => item.toolCallId !== 'call_old');")],
+    ['call_failed_parent', replaceFromFile('call_old', 'DISCARDED_AFTER_PARENT_FAILURE') + "\nthrow new Error('FIXTURE_SCRIPT_FAILURE');", true],
   ];
   const firstAttempt = f.requests.length;
   f.script(...cases.map(([id, code]) => evalCell(id, code)), text('REJECTIONS_FINISHED'));
@@ -182,16 +176,15 @@ test('PH-08 rejects invalid edits and rolls back a failed parent without touchin
   const prior = toolResult(f.requests[firstAttempt], 'call_old');
   assert.match(prior.content, /ORIGINAL_BASH_OUTPUT/);
   assert.ok(!baseline.some(({ tool_call_id }) => tool_call_id === 'call_sibling'), 'native branch omitted sibling result');
-  for (const [index, [id]] of cases.entries()) {
+  for (const [index, [id, , failed]] of cases.entries()) {
     const outcome = toolOutcome(rejected, id, true);
     const following = f.requests[firstAttempt + index + 1];
     assert.equal(toolResult(following, 'call_old').content, prior.content, `projection after ${id}`);
     assert.equal(toolResult(following, id).content, contentText(outcome.content));
+    if (!failed) assert.match(contentText(outcome.content), /Invalid, stale, or oversized transcript edit/);
     assertUnchangedPrefix(following, baseline);
   }
-  toolOutcome(rejected, 'call_failed_parent/2', false); // The edit was staged before the script failed.
   assert.match(contentText(toolOutcome(rejected, 'call_failed_parent', true).content), /FIXTURE_SCRIPT_FAILURE/);
-  for (const [id] of cases.slice(0, -1)) toolOutcome(rejected, `${id}/1`, true);
 
   const rejectedEntries = await f.entries();
   assert.deepEqual(rejectedEntries.slice(0, siblingEntries.length), siblingEntries, 'raw shared and sibling entries are unchanged');
@@ -199,7 +192,7 @@ test('PH-08 rejects invalid edits and rolls back a failed parent without touchin
   for (const [id] of cases) assert.equal(rawToolResult(rejectedEntries, id).message.isError, true);
 
   // A real committed edit on this branch must still be invisible when revisiting its sibling.
-  f.script(evalCell('call_valid', replaceFromList('call_old', replacement)), text('EDITED_ACTIVE_BRANCH'));
+  f.script(evalCell('call_valid', replaceFromFile('call_old', replacement)), text('EDITED_ACTIVE_BRANCH'));
   assertFinal(await f.run('Edit the common result on this branch only.'), 'EDITED_ACTIVE_BRANCH');
   const editedRequest = f.requests.at(-1);
   assert.ok(editedRequest);

@@ -1,0 +1,64 @@
+## 1. SDK feasibility after explicit scope approval
+
+- [ ] Run a disposable, headless feasibility slice using installed/locked public Pi SDK APIs: one pihand-owned revision and preserved tail must reach an ordinary request, reconstruction on reopen and summarization. Compare surviving branches and recognized provider rejection without re-running a tool. Carry the revision in stock Pi JSONL and verify a handoff to the unmodified CLI with extensions disabled, including a complete tool batch and safe publication of the accepted branch; check that a failure before publication leaves the previous leaf resumable. Treat one writer at a time as the proposed supported handoff; reject detectable divergence and do not claim atomic rename coordinates a concurrently running stock Pi. Verify cleanup of abandoned staging files. Inventory parity for the current Pi TUI, print/JSON/RPC, trust, discovered extensions, skills, hooks and MCP. Show minimal end-to-end Bash and both Codemode routes, or report exactly which high-level APIs cannot be composed with the new session layer. No Pi fork, dependency patches, global installation or live provider. Reconcile concrete files, chosen host and any PH-09 ownership changes for approval before product implementation.
+
+**Recorded feasibility result before cutover:** Native JSONL handoff, grouped tool results, compaction, rollback without tool replay and sequential publication have passed in disposable probes. The transcript codec and native branch transaction have isolated tests. The startup gate remains open: Pi 1.10.0 does not expose a session construction hook through `main()`, so Bash and either Codemode language have not been connected to the transaction in the product. The pihand-owned startup was exercised with the released SDK only; no upstream hook or contribution is in scope. See the observed coverage and approved llama.cpp exception in `design.md`. Do not enroll primitive tests as PH-25 acceptance or retire `context_memory` in isolation.
+
+- [ ] In a disposable harness, compose the public services/session/runtime factories with the transactional manager and stock mode hosts. Compare profile/session selection and project trust (including user extension participation and no project code/install before approval) against the pinned stock CLI. Exercise replacement, reload, and MCP/extension lifecycle with isolated fixtures. The initial prototype passed the paths listed in `design.md`; finish session-picker, full trust UI and cross-project parity checks. The llama.cpp exception is approved; it is not a feasibility blocker. Obtain approval of the remaining concrete startup plan and any other contract delta before apply.
+
+  **Feasibility implementation before cutover:** `test/support/startup/` and `test/startup-primitives.test.ts` exercise native selection and pre-trust loading without modifying the shipped CLI. Stock-vs-candidate PTY comparisons passed for session-only and parent-folder trust, cancellation, and cross-project selection with an extension trust dialog. Customized startup keybindings and themes, the remaining launcher inventory, and product routing are still open; see `design.md`.
+
+## 2. Candidate pihand implementation after feasibility and apply approval
+
+- [x] Add provider-neutral transcript schema, version and validation, projection adoption/rollback integration and private invocation-file lifecycle in new `src/context-transcript.ts` and `src/context.ts`. Use `src/extension.ts`, `src/omp-protocol.ts`, `src/omp-worker.ts` and `src/eval.ts` for model Bash and Codemode integration; provide `await context_path()` as an invocation-local Eval helper in JS/Python, with `src/python-worker.ts` only as needed. Ensure the helper is not exposed as a tool. Retire the old `context_memory` registration, stage/commit logic and prompt in `src/context.ts` and `src/extension.ts`; keep native compaction and previously saved records readable. Introduce no new top-level CLI subcommand. Extend closed local diagnostics in `src/diagnostics.ts`; update `README.md` and `docs/usage.md` with the actual working file, ownership, semantics and limitations. Update the minimal mode-aware system prompt, preserving the 200-word cap, PH-09 and PH-23. Reconcile host/runtime and manifest/lock changes in the apply scope; do not assume the stock session host can be retained unchanged.
+
+## 3. Evidence and release-independent closure
+
+- [x] In `test/context-transcript.test.ts`, verify the PH-02 llama.cpp exception on the actual SDK-backed `ph` with the locked Pi version: the native built-in command and implicit provider are absent in a clean profile, an explicit fixture provider still works through native model configuration, and opening the same JSONL in stock Pi needs no conversion. Document the exception in `docs/usage.md` and verify the installed launcher.
+
+- [x] Enroll the new PH-25 and PH-07 scenario markers in the working `specs/context-management/spec.md` or `specs/model-interface/spec.md` as appropriate and `.focused-spec/evidence.yaml` under `edit-projected-transcript` when the real tests exist; preserve the existing PH-06/08/05 markers and bind each working occurrence to its exact revised test below. Preserve the existing scenarios and tests through planning. On apply, scoped evidence for changed contracts runs against the working deltas; after archive the revised canonical scenarios and current selectors must agree again. Update stale assertions in `test/context.test.ts`, `test/eval.test.ts` and `test/codemode-settings.test.ts` and keep unrelated assertions and bindings intact. Use `test/context-transcript.test.ts` with the actual CLI, isolated provider(s), captured model and compaction requests and native reopen/branch navigation. Independently assert ordered messages, tool receipt counts and original raw entries rather than implementing a second transcript engine in the tests. No runner or integration change.
+
+| Scenario | Final selector and required observation |
+| --- | --- |
+| PH-25.bash-rewrite | `node-test::test/context-transcript.test.ts::PH-25 adopts a complete Bash transcript rewrite and stock Pi resumes it` — rewrite original user message, insertion, deletion and reorder, complete current tail, inert historical call, original raw entries, unchanged declarations. |
+| PH-25.codemode-parity | `node-test::test/context-transcript.test.ts::PH-25 gives both Codemode languages the same writable transcript and stock handoff` — JS and Python direct file access with no Bash, authorized nested sh shares the exact cell file, old helper cannot be used after the cell, same schema and actual next provider input. |
+| PH-25.replay-compaction | `node-test::test/context-transcript.test.ts::PH-25 replays transcript revisions into native overflow compaction` — exact ordering, normal and overflow compaction input, no deleted content restored, sibling and raw history preservation, parent resume. |
+| PH-25.stock-resume | `node-test::test/context-transcript.test.ts::PH-25 adopts a complete Bash transcript rewrite and stock Pi resumes it` — use real pihand to commit a revision, then stock Pi with pihand extensions absent, same profile and JSONL path; assert reordered text, tool pairing, appended reply, original bytes, unchanged configuration and no required sidecars. |
+| PH-25.denial | The four exact cases under `PH-25.denial` in the evidence registry — malformed/oversize/unknown blocks, protected roles, invalid pairs, stale/conflicting edits, policy, failed and cancelled parents, external and user shell denial, cleanup. |
+| PH-25.rollback | `node-test::test/context-transcript.test.ts::PH-25 restores the last accepted transcript after provider rejection` — classified pre-dispatch failure, single retry with restored ordering/tail, no tool replay, reopened history and unrelated provider error behavior. |
+| PH-25.prompt-access | `node-test::test/context-transcript.test.ts::PH-25 explains transcript access in the system prompt for the active routes` — Bash/Codemode/both/neither, on/only, at most 200 pihand words, survives rewrite/reopen, instructions and live paths not in editable JSON. |
+| PH-25.legacy-removal | `node-test::test/context-transcript.test.ts::PH-25 removes the former context tool from both Codemode languages` — absent from both discovery APIs and declarations; direct/nested attempts cannot commit; legacy Pi entries remain readable. |
+| PH-06.replace-result | `node-test::test/context.test.ts::PH-06 replaces only the selected Bash result, including after reopening` — keep selector, migrate assertions from callable to transcript. |
+| PH-07.checkpoint-file | `node-test::test/context-transcript.test.ts::PH-07 replaces the editable prefix with a model-written summary and reopens it` — no separate summary call for manual edit, original history and post-anchor tail intact. |
+| PH-08.invalid-edits | `node-test::test/context.test.ts::PH-08 rejects invalid edits and rolls back a failed parent without touching sibling history` — keep selector, use file and invalid/failed writes. |
+| PH-08.python-transaction | `node-test::test/eval.test.ts::PH-08 applies a Python context edit only after the parent cell succeeds` — keep selector, exercise Python file writes. |
+| PH-05.codemode-activation | `node-test::test/codemode-settings.test.ts::PH-05 MCP auto-activation honors the native switch and hard exclusion` — keep selector, change the retired callable assertion to a condition on the actual helper. |
+| PH-25.diagnostics | `node-test::test/context-transcript.test.ts::PH-25 reports correlated content-free transcript outcomes` — acceptance, denial and rollback; protected canaries absent and disabled mode silent. |
+
+- [ ] With inherited `PIHAND_BIN` unset and pinned dependencies installed in a disposable checkout, run strict OpenSpec and Focused Spec validation, each exact working-scope scenario, `npm run spec:verify` and `npm test`. In disposable copies verify evidence detects request-only projection, dropped tail, an old callable still registered, incorrect prompt gating and false commit after a failed trial. Restore exact bytes and rerun. Smoke the same CLI from a disposable installed prefix, verify cleanup, and do not call a real provider or publish.
+- [ ] After acceptance, archive via OpenSpec to update `openspec/specs/context-management/spec.md` and `openspec/specs/model-interface/spec.md`, migrate only this change's evidence into `current`, and repeat strict validation and exact current-scope execution. Preserve unrelated active changes. No npm publication, push or global installation.
+
+
+Local apply result: the main test suite and both selected evidence scopes passed; the package and installed smoke passed. See verification.md for the precise counts, artifact digest and the remaining gaps. Full-workspace evidence is independently blocked by an untouched draft. Archive remains gated on launcher/visibility/cleanup parity, not merely on test counts.
+
+
+## Agent-instruction follow-up
+
+- [x] Correct the meter explanation, checkpoint guidance, and tool-free final result/location in the actual system prompt; add concise TUI-only progress instructions. Test real provider requests from the TUI and all headless modes, including tool-gating and the 200-word limit. No reminders, edit-outcome notifications, release, or user profile changes.
+
+
+## Model-visible edit outcome follow-up
+
+- [x] Report conflict and classified rollback in the next ordinary provider request only. Extend the existing real CLI conflict and rollback tests to assert exact delivery, intact tool results, no extra requests, no repeat, and no leaks into the editable file or persisted history. Verify no notice for success, abort, and unrelated or transient errors. Use the existing diagnostics and keep the system prompt unchanged.
+
+
+## Noninteractive output and startup colors
+
+- [x] Compare stock Pi and ph with a noisy fixture extension at import, session start, turn and shutdown. Restore separation of answer/protocol and extension output in text, JSON, and initial/replacement RPC; preserve event shape, order, errors and shutdown. Verify live transcript adoption through the same launch paths. Bind PH-26 to exact selectors in test/startup-output.test.ts.
+- [x] Document that the session selector and trust prompt may use fallback colors before chat. Preserve normal package themes and trust; no private Pi imports or patches.
+
+
+## Crash cleanup and interactive acceptance
+
+- [x] Mark temporary files before writing transcript bytes, and on startup reap only files whose owners are confirmed dead. Verify live concurrency, unmarked and linked files, publication stages, native reopen and content-free diagnostics.
+- [x] Display the accepted-edit notice in a real PTY only after successful publication. Verify no notice for invalid, rejected, or headless edits and no change to session history.

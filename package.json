@@ -1,6 +1,6 @@
 {
   "name": "pihand",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": false,
   "license": "MIT",
   "publishConfig": {
@@ -17,15 +17,15 @@
     "dist/src"
   ],
   "engines": {
-    "node": ">=22.19.0"
+    "bun": ">=1.4.4"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "prepack": "npm run build",
-    "release:local": "node scripts/release-local.mjs",
-    "test": "npm run build && node --test \"dist/test/*.test.js\"",
+    "build": "bun --no-env-file scripts/build-bun.mjs",
+    "prepack": "bun run build",
+    "release:local": "bun --no-env-file scripts/release-local.mjs",
+    "test": "bun run build && node --test \"dist/test/*.test.js\"",
     "spec:validate": "openspec validate --all --strict && focused-spec validate --root . --strict",
-    "spec:verify": "npm run build && focused-spec run --root .",
+    "spec:verify": "bun run build && focused-spec run --root .",
     "spec:runner-test": "node --test .focused-spec/runners/node-test.test.mjs"
   },
   "dependencies": {
@@ -33,7 +33,9 @@
     "@earendil-works/pi-tui": "1.10.0",
     "@oh-my-pi/pi-coding-agent": "19.5.1",
     "@oh-my-pi/pi-natives": "19.5.1",
-    "typebox": "1.3.27"
+    "typebox": "1.3.27",
+    "undici": "8.12.4",
+    "@oh-my-pi/pi-utils": "19.5.1"
   },
   "devDependencies": {
     "@fission-ai/openspec": "1.14.1",

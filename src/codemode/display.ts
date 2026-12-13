@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { highlightCode, truncateToVisualLines, type KeybindingHints, type Theme, type ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { type Component, Container, Spacer, Text, truncateToWidth } from '@earendil-works/pi-tui';
-import type { evalParameters } from './eval.js';
+import type { evalParameters } from './tool.js';
 
 // Model input and worker dispatch are independent of these presentation choices.
 const languages = {

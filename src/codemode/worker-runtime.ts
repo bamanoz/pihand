@@ -1,14 +1,12 @@
+import { ExecutionFailure } from '../execution-failure.js';
+import { childEnvironment } from '../ipc-environment.js';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import type { BashInbound, BashOutbound, PythonInbound, PythonOutbound, WorkerInbound, WorkerOutbound } from './omp-protocol.js';
+import type { PythonInbound, PythonOutbound, WorkerInbound, WorkerOutbound } from './protocol.js';
 
-export const workerPath = fileURLToPath(new URL('./omp-worker.js', import.meta.url));
+const workerPath = fileURLToPath(new URL('./worker.js', import.meta.url));
 
-export class WorkerFailure extends Error {
-  constructor(readonly reason: 'timeout' | 'cancelled' | 'runtime_failure', message: string) { super(message); }
-}
-
-export class OmpRuntime<In extends BashInbound | WorkerInbound | PythonInbound, Out extends BashOutbound | WorkerOutbound | PythonOutbound> {
+export class WorkerRuntime<In extends WorkerInbound | PythonInbound, Out extends WorkerOutbound | PythonOutbound> {
   #child?: ChildProcess;
   #stop?: (error: Error) => void;
   #tail = Promise.resolve();
@@ -16,12 +14,12 @@ export class OmpRuntime<In extends BashInbound | WorkerInbound | PythonInbound, 
 
   #retiring = Promise.resolve();
 
-  constructor(private readonly kind: 'eval' | 'bash' | 'python',
+  constructor(private readonly kind: 'eval' | 'python',
     private readonly shutdown?: { message: In; graceMs: number }) {}
 
   close(): Promise<void> {
     this.#generation++;
-    this.#stop?.(new WorkerFailure('cancelled', 'Session closed'));
+    this.#stop?.(new ExecutionFailure('cancelled', 'Session closed'));
     this.#retire();
     return this.#retiring;
   }
@@ -51,10 +49,10 @@ export class OmpRuntime<In extends BashInbound | WorkerInbound | PythonInbound, 
     abort?: In): Promise<T> {
     const generation = this.#generation;
     const run = this.#tail.then(() => this.#retiring).then(() => new Promise<T>((resolve, reject) => {
-      const cancelled = new WorkerFailure('cancelled', 'aborted');
+      const cancelled = new ExecutionFailure('cancelled', 'aborted');
       if (signal?.aborted || this.#generation !== generation) { reject(cancelled); return; }
       const fresh = this.#child === undefined;
-      const child = this.#child ??= spawn('bun', [workerPath, this.kind], { stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+      const child = this.#child ??= spawn(process.execPath, ['--no-env-file', workerPath, this.kind], { env: childEnvironment(), stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
       // Keep a listener also between calls: failed IPC must not crash the Pi process.
       if (fresh) {
         child.on('error', () => { if (this.#child === child) this.#retire(); });
@@ -82,8 +80,8 @@ export class OmpRuntime<In extends BashInbound | WorkerInbound | PythonInbound, 
         reject(error);
       };
       const done = (result: T) => { if (settle()) resolve(result); };
-      const onFailure = () => fail(signal?.aborted ? cancelled : new WorkerFailure('runtime_failure',
-        `OMP ${this.kind} worker unavailable; check Bun and the installed pihand runtime.`));
+      const onFailure = () => fail(signal?.aborted ? cancelled : new ExecutionFailure('runtime_failure',
+        `Codemode ${this.kind} worker unavailable; check Bun and the installed pihand runtime.`));
       const send = (message: In) => {
         if (settled) return;
         try { child.send(message, error => { if (error) onFailure(); }); }
@@ -104,7 +102,7 @@ export class OmpRuntime<In extends BashInbound | WorkerInbound | PythonInbound, 
       child.on('disconnect', onFailure);
       child.on('exit', onFailure);
       signal?.addEventListener('abort', onAbort, { once: true });
-      if (timeout !== undefined) timer = setTimeout(() => fail(new WorkerFailure('timeout', `Timed out after ${timeout / 1000} seconds`)), timeout);
+      if (timeout !== undefined) timer = setTimeout(() => fail(new ExecutionFailure('timeout', `Timed out after ${timeout / 1000} seconds`)), timeout);
       try { start(fresh, send); }
       catch { onFailure(); }
     }));
