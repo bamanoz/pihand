@@ -8,7 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { fixture, providerError, text, toolCall } from './fixture-provider.js';
 
-const ph = process.env.PIHAND_BIN ?? fileURLToPath(new URL('../bin/pihand.js', import.meta.url));
+const pc = process.env.PILCROW_BIN ?? fileURLToPath(new URL('../bin/pilcrow.js', import.meta.url));
 const stock = fileURLToPath(new URL('../../node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js', import.meta.url));
 type Fixture = Awaited<ReturnType<typeof fixture>>;
 const plugin = [
@@ -20,9 +20,9 @@ const plugin = [
   '  pi.on("session_shutdown", () => { mark("SHUTDOWN"); });',
   '};',
 ].join('\n');
-const rewrite = 'const fs=await import("node:fs/promises"), p=process.env.PIHAND_CONTEXT_FILE; const x=JSON.parse(await fs.readFile(p,"utf8")); x.messages=[{role:"user",content:[{type:"text",text:"EDITED_OUTPUT_PROBE"}]}]; await fs.writeFile(p,JSON.stringify(x));';
+const rewrite = 'const fs=await import("node:fs/promises"), p=process.env.PILCROW_CONTEXT_FILE; const x=JSON.parse(await fs.readFile(p,"utf8")); x.messages=[{role:"user",content:[{type:"text",text:"EDITED_OUTPUT_PROBE"}]}]; await fs.writeFile(p,JSON.stringify(x));';
 const bashEdit = toolCall('rewrite-output', 'bash', {command: 'node --input-type=module -e '+JSON.stringify(rewrite)});
-const launches = [stock, ph] as const;
+const launches = [stock, pc] as const;
 
 async function installPlugin(f: Fixture): Promise<string[]> {
   const path = join(f.root, 'noisy.mjs');
@@ -55,7 +55,7 @@ function checkEdit(f: Fixture) {
 test('PH-26 keeps print and JSON output clean while extensions write', async t => {
   for (const bin of launches) for (const mode of ['text', 'json'] as const) {
     const f = await fixture(t);
-    if (bin === ph) f.script(bashEdit);
+    if (bin === pc) f.script(bashEdit);
     else f.script(toolCall('rewrite-output', 'bash', {command:'printf no-edit'}));
     f.script(text('CLEAN_ANSWER'));
     const r = await print(f, bin, [...await installPlugin(f), ...(mode === 'json' ? ['--mode','json'] : ['--print']), '--','ORIGINAL']);
@@ -76,7 +76,7 @@ test('PH-26 keeps print and JSON output clean while extensions write', async t =
       assert.equal(events.at(-1).type, 'agent_settled');
       assert.match(JSON.stringify(events[pos('agent_end')]), /CLEAN_ANSWER/);
     }
-    if (bin === ph) checkEdit(f);
+    if (bin === pc) checkEdit(f);
   }
 });
 
@@ -107,7 +107,7 @@ test('PH-26 keeps RPC startup and replacement output clean while extensions writ
     }
     await command('get_state');
     await command('new_session');
-    if (bin === ph) f.script(bashEdit);
+    if (bin === pc) f.script(bashEdit);
     f.script(text('RPC_CLEAN_ANSWER'));
     await command('prompt',{message:'ORIGINAL'});
     await until('agent_end');
@@ -116,7 +116,7 @@ test('PH-26 keeps RPC startup and replacement output clean while extensions writ
     assert.equal(signal,null,err); assert.equal(code,0,err);
     checkStreams(out,err);
     assert.match(out,/RPC_CLEAN_ANSWER/);
-    if (bin === ph) checkEdit(f);
+    if (bin === pc) checkEdit(f);
   }
 });
 

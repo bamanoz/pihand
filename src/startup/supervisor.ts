@@ -5,7 +5,7 @@ import { isAbsolute } from 'node:path';
 import { childEnvironment, scrubAttachedIpc } from '../ipc-environment.js';
 import { createDiagnostics } from '../diagnostics.js';
 
-const marker = '__pihand_supervised_v1';
+const marker = '__pilcrow_supervised_v1';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const boundedPath = (x: unknown): x is string => typeof x === 'string' && x.length <= 8192 && !x.includes('\0') && isAbsolute(x);
 export type RestartTarget = { file: string; cwd: string };

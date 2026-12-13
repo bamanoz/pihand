@@ -4,14 +4,14 @@ import type { AddressInfo } from 'node:net';
 import type { ExtensionAPI, ExtensionToolContext } from '@earendil-works/pi-coding-agent';
 import type { Diagnostics } from '../diagnostics.js';
 
-export const mcpPort = 'PIHAND_BASH_MCP_PORT';
-export const mcpToken = 'PIHAND_BASH_MCP_TOKEN';
+export const mcpPort = 'PILCROW_BASH_MCP_PORT';
+export const mcpToken = 'PILCROW_BASH_MCP_TOKEN';
 const requestLimit = 64 * 1024;
 const replyLimit = 1024 * 1024;
 const helperTimeoutMs = 120_000;
-const help = '  ph mcp tools <server> [<tool>]       List tools or show one input schema\n' +
-  '  ph mcp call <server> <tool> <json>   Call a tool and print its JSON result\n' +
-  'These commands require an active pihand Bash tool invocation.\n';
+const help = '  pc mcp tools <server> [<tool>]       List tools or show one input schema\n' +
+  '  pc mcp call <server> <tool> <json>   Call a tool and print its JSON result\n' +
+  'These commands require an active Pilcrow Bash tool invocation.\n';
 const unavailable = 'MCP tool is not available in this Bash invocation.';
 
 type Query = { op: 'tools'; server: string; tool?: string } |
@@ -45,8 +45,8 @@ export function bashMcpHint(pi: ExtensionAPI): string | undefined {
     if ([...listed, item].join(', ').length > 512) break;
     listed.push(item);
   }
-  return 'MCP from Bash: ph mcp tools <server> [<tool>] lists tools or shows a schema; ' +
-    "ph mcp call <server> <tool> '<JSON>' invokes one. Servers: " + listed.join(', ') +
+  return 'MCP from Bash: pc mcp tools <server> [<tool>] lists tools or shows a schema; ' +
+    "pc mcp call <server> <tool> '<JSON>' invokes one. Servers: " + listed.join(', ') +
     (listed.length < names.length ? ' (+' + (names.length - listed.length) + ' more).' : '.');
 }
 
@@ -167,11 +167,11 @@ export async function bashMcpCommand(args: string[]): Promise<number | undefined
   try {
     const [server, tool, json] = rest;
     if (op === 'tools' ? rest.length < 1 || rest.length > 2 : rest.length !== 3)
-      throw new Error('Usage: ph mcp tools <server> [<tool>] or ph mcp call <server> <tool> <json>.');
+      throw new Error('Usage: pc mcp tools <server> [<tool>] or pc mcp call <server> <tool> <json>.');
     const port = Number(process.env[mcpPort]);
     const token = process.env[mcpToken];
     if (!Number.isInteger(port) || port < 1 || port > 65535 || !token || !/^[a-f0-9]{64}$/.test(token))
-      throw new Error('This command requires an active pihand Bash tool invocation with MCP access.');
+      throw new Error('This command requires an active Pilcrow Bash tool invocation with MCP access.');
     const payload: unknown = op === 'call' ? JSON.parse(json) : undefined;
     if (op === 'call' && !object(payload)) throw new Error('Arguments must be a valid JSON object.');
     const input = parseQuery({ op, server, tool, ...(op === 'call' ? { args: payload } : {}) });
@@ -194,7 +194,7 @@ export async function bashMcpCommand(args: string[]): Promise<number | undefined
     process.stdout.write(JSON.stringify(reply.value) + '\n');
     return object(reply.value) && reply.value.isError === true ? 1 : 0;
   } catch (error) {
-    process.stderr.write('ph: ' + (error instanceof SyntaxError ? 'Arguments must be a valid JSON object.' : (error as Error).message) + '\n');
+    process.stderr.write('pc: ' + (error instanceof SyntaxError ? 'Arguments must be a valid JSON object.' : (error as Error).message) + '\n');
     return 1;
   }
 }
@@ -204,7 +204,7 @@ export function installMcpHelp(): () => void {
   const log = console.log;
   console.log = function (...args: unknown[]) {
     if (args.length === 1 && typeof args[0] === 'string' && /^  pi mcp add <server>/m.test(args[0])) {
-      args[0] = args[0].replace(/^  pi mcp /gm, '  ph mcp ') + '\n\nSession-only commands:\n' + help.trimEnd();
+      args[0] = args[0].replace(/^  pi mcp /gm, '  pc mcp ') + '\n\nSession-only commands:\n' + help.trimEnd();
     }
     return Reflect.apply(log, console, args);
   };

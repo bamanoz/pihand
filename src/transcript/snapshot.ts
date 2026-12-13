@@ -17,7 +17,7 @@ type WireBlock = { type: 'text'; text: string } | { type: 'image'; mimeType: str
   { type: 'toolCall'; id: string; name: string; arguments: RecordValue } | Reference;
 type WireMessage = { role: Editable['role']; source?: string; content: WireBlock[]; toolCallId?: string; toolName?: string };
 type Source = { wire: WireMessage; native: Editable; opaque: Map<string, Assistant['content'][number]> };
-export const contextFileEnv = 'PIHAND_CONTEXT_FILE';
+export const contextFileEnv = 'PILCROW_CONTEXT_FILE';
 export const contextByteLimit = 64 * 1024 * 1024;
 const messageLimit = 100_000;
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');

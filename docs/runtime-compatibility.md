@@ -18,7 +18,7 @@ Name modules for the responsibility they own, not for the dependency they use. K
 | [codemode](../src/codemode/) | The Eval tool, rendering, worker lifecycle, IPC protocol, and JS/Python runners. Its workers are not involved in Bash execution. |
 | [transcript](../src/transcript/) | The context meter, editable transcript, native session revision, validation, and cleanup. |
 
-[The launcher](../bin/pihand.ts) routes the fast paths, native Pi commands, and working sessions. Only cross-cutting modules ([diagnostics](../src/diagnostics.ts), [execution failures](../src/execution-failure.ts), and [IPC environment](../src/ipc-environment.ts)) live directly under `src/`.
+[The launcher](../bin/pilcrow.ts) routes the fast paths, native Pi commands, and working sessions. Only cross-cutting modules ([diagnostics](../src/diagnostics.ts), [execution failures](../src/execution-failure.ts), and [IPC environment](../src/ipc-environment.ts)) live directly under `src/`.
 
 ## Local probe: Pi 1.9.0, Bun 1.4.4, Node 26.8.1, macOS arm64
 

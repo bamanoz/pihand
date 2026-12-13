@@ -1,63 +1,70 @@
 <p align="center">
-  <img src="./assets/pihand.svg" alt="pihand — gold p and h in a white pixel wordmark" width="960">
+  <img src="./assets/pilcrow-icon.svg" width="80" height="80" alt="">
 </p>
 
-# pihand
+<h1 align="center">Pilcrow</h1>
 
-**Pi in your terminal, with a minimal toolset for the model.**
+<p align="center"><strong>Same Pi. Editable conversations.</strong></p>
 
-pihand (`ph`) is a profile for [Pi](https://pi.dev/) that keeps Pi's terminal UI, model setup, sessions, skills, and extensions. By default the model gets `bash` and `codemode`; it can discover and call permitted extension and MCP tools from inside Codemode.
+<p align="center">
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#what-changes-from-pi">What changes</a> ·
+  <a href="docs/usage.md">Usage guide</a>
+</p>
 
-[Quickstart](#quickstart) · [What changes from Pi](#what-changes-from-pi) · [Usage guide](docs/usage.md) · [Development](#development)
+Pilcrow is a profile for [Pi](https://pi.dev/). It keeps Pi’s terminal UI, model setup, sessions, skills, and extensions. The model starts with two tools: Bash and Codemode.
 
 ## Quickstart
 
-**You need:** Bun 1.4.4+ on `PATH`. Node is not an agent runtime. Python 3.9+ is optional for Python cells. You don't need a separate Pi or OMP install.
-
-**0.3.0 release targets:** macOS arm64 and Linux arm64. Windows, including `/restart`, and x64 are not qualified for this release.
-
-Install [`pihand` from npm](https://www.npmjs.com/package/pihand) to get the `ph` command. Keep optional dependencies enabled so npm can select the native Bash addon.
+With **Bun 1.4.4+** on your `PATH`, install [`Pilcrow` from npm](https://www.npmjs.com/package/@bamanoz/pilcrow) and start `pc` in your project:
 
 ```sh
-bun install --global pihand
-# Or: npm install --global --include=optional pihand
-ph --version
+bun install --global @bamanoz/pilcrow
+pc
 ```
 
-Run the same install command to upgrade. Use `ph --help` to see the available options. Then run `ph` in the project directory. If you already use Pi, `ph` uses the same default profile at `~/.pi/agent/`. Otherwise, use `/login` and `/model` inside the TUI to get started. Pass `--agent-dir <path>` to keep a separate profile.
+Already using Pi? Pilcrow uses the same profile at `~/.pi/agent/`. Otherwise, use `/login` and `/model` in the terminal UI. Use `--agent-dir <path>` for a separate profile.
 
-```sh
-ph                                       # Open the TUI
-ph -p 'Explain how this project starts'  # Run one prompt and exit
-ph --resume                              # Pick a saved session
-```
+<details>
+<summary>Alternative installer and platform support</summary>
+
+- **npm:** `npm install --global --include=optional @bamanoz/pilcrow`. Keep optional dependencies enabled for the native Bash addon.
+- **Release platforms:** macOS arm64 and Linux arm64. Windows (including `/restart`) and x64 are not qualified for this release.
+- **Runtime:** Bun runs the agent. Python 3.9+ is only needed for Python cells. No separate Pi or OMP install is required.
+
+</details>
 
 ## What changes from Pi
 
-| Feature | What you get |
-| --- | --- |
-| **Native Pi tool settings** | Bash and pihand Codemode are selected by default. Pi's `defaultTools` changes selection; `codemode.mode: "only"` moves script-callable tools behind Codemode. `api()` discovers tools on demand. |
-| **A shared shell** | Direct Bash calls and `sh()` inside Codemode share variables, functions, and aliases during a live session. JavaScript and Python keep their own bindings. |
-| **Visible Codemode activity** | One terminal row shows syntax-highlighted source, nested call status, output, and time. Press `Ctrl+O` to expand it. |
-| **Model-managed context** | Model Bash, JavaScript and Python can edit the working conversation as a JSON file. The edited branch resumes in stock Pi from the same session file. Original history remains, and Pi’s automatic compaction stays on. |
+**The conversation is editable.** Model Bash and Codemode can rewrite earlier messages through a working JSON file. The edited branch reopens in stock Pi from the same session file. Original history remains, and Pi’s automatic compaction stays on.
 
-The Bash and Eval runtimes come from [Oh My Pi](https://github.com/can1357/oh-my-pi). See the [usage guide](docs/usage.md) for tool access, profile isolation, and what survives a session reopen.
+**Bash and Codemode share a shell.** Direct Bash and `sh()` inside Codemode share live variables, aliases, and functions. JavaScript and Python keep their own bindings. Codemode shows source and nested calls in one terminal row; press `Ctrl+O` to expand it.
 
-> **Not a sandbox.** Bash, Codemode, and extensions run with your local permissions. Only run pihand in workspaces you trust and enable extensions and MCP servers you trust.
+**Tools are available on demand.** Codemode can discover permitted Pi extension and MCP tools with `api()` and call them from a cell. Pi’s `defaultTools` still controls selection, and `codemode.mode: "only"` keeps script-callable tools behind Codemode. The Bash and Eval runtimes come from [Oh My Pi](https://github.com/can1357/oh-my-pi).
+
+> **Not a sandbox.** Bash, Codemode, and extensions run with your local permissions. Only run Pilcrow in workspaces you trust and enable extensions and MCP servers you trust.
+
+## A few useful commands
+
+```sh
+pc                                      # Open the TUI
+pc -p 'Explain how this project starts' # Run one prompt and exit
+pc --resume                             # Pick a saved session
+```
+
+Run the install command again to upgrade. Switching from `pihand`? Keep `ph` installed and [open the same Pi sessions in `pc`](docs/usage.md#switching-from-pihand). Use `pc --help` for all options or see the [usage guide](docs/usage.md) for tool access, profile isolation, and what survives a session reopen.
 
 ## Development
 
-To install from a source checkout instead, run `bun install --frozen-lockfile`, then `bun run build` and `bun pm pack --ignore-scripts`, then install the printed tarball with `bun install --global ./<tarball>`. Development tests use Node as a test driver, not to host the agent.
+Use `bun install --frozen-lockfile` to install dependencies. To try the source build, run `bun run build`, pack it with `bun pm pack --ignore-scripts`, then install the printed tarball with `bun install --global ./<tarball>`.
 
 ```sh
-bun run test                # Build and run the test suite
-bun run spec:validate   # Validate OpenSpec and resolve Focused Spec bindings
-bun run spec:verify     # Build and run the bound evidence
+bun run test           # Build and test (Node drives the tests, not the agent)
+bun run spec:validate  # Validate specs and resolve evidence bindings
+bun run spec:verify    # Run the bound evidence
 ```
 
-See the [current specifications](openspec/specs/) and the [OpenSpec + Focused Spec workflow](openspec/README.md).
-
-For local tarballs and public npm releases, see [Releasing](docs/releasing.md) in the source checkout.
+[Specifications](openspec/specs/) · [OpenSpec and Focused Spec workflow](openspec/README.md) · [Release guide](docs/releasing.md)
 
 ## License
 

@@ -72,7 +72,7 @@ export async function runWorkingSession(argv: string[], supervisor?: AttachedSup
     const diagnostics = runtime.takeUnreportedDiagnostics();
     if (mode !== 'tui' || diagnostics.some(d => d.type === 'error')) for (const d of diagnostics) console.error(d.message);
     if (diagnostics.some(d => d.type === 'error') || mode !== 'tui' && !runtime.session.model) {
-      if (!runtime.session.model) console.error('No models available. Configure a provider or use ph auth login.');
+      if (!runtime.session.model) console.error('No models available. Configure a provider or use pc auth login.');
       await runtime.dispose();
       return 1;
     }

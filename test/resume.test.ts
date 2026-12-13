@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { cp, readFile } from 'node:fs/promises';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { RpcClient } from '@earendil-works/pi-coding-agent';
 import { fileURLToPath } from 'node:url';
 import { bunRpcEnvironment, fixture, providerError, text, toolCall, type WireRequest } from './fixture-provider.js';
@@ -47,7 +47,7 @@ test('the interactive quit hint resumes the same session through ph', { skip: !h
   const header = (await f.entries()).find(entry => entry.type === 'session');
   assert.ok(header);
   const hint = output.replace(/\x1b\[[\d;]*m/g, '').match(/To resume this session:\r?\n([^\r\n]+)/)?.[1];
-  assert.equal(hint, `ph --agent-dir '${profile}' --session-dir ${f.sessionDir} --session ${header.id}`);
+  assert.equal(hint, `pc --agent-dir '${profile}' --session-dir ${f.sessionDir} --session ${header.id}`);
 
   f.script(text('REOPENED'));
   const reopened = await f.command([...f.modelArgs, '--mode', 'json', '--no-approve',
@@ -75,28 +75,34 @@ expect { timeout {exit 128} eof {} }
 exit [lindex [wait] 3]
 `;
 
-for (const [theme, rgb] of [['dark', '230;162;60'], ['light', '138;82;0']]) {
-  test('PH-02 startup mark uses the amber for ' + theme + ' and keeps native help',
-    { skip: !hasExpect && 'requires expect for a PTY' }, async (t) => {
-      const f = await fixture(t, { settings: { theme } });
-      f.script(text('RESUME_FIXTURE_READY'));
-      const output = await runTui(f, ['--no-approve', '--no-session', '--', 'Check the startup header.'], expandAndQuit);
-      for (const row of ['▄▄  █', '█▄▀ █▀█', '█   ▀']) {
-        assert.ok(output.includes('\x1b[38;2;' + rgb + 'm' + row + '\x1b[39m'), 'expected an amber ' + row);
-      }
-      const plain = output.replace(/\x1b\[[\d;]*m/g, '');
-      assert.match(plain, /█▄▀ █▀█  pihand v\d+\.\d+\.\d+/);
-      assert.match(plain, /Press ctrl\+o to show full startup help/);
-      assert.match(plain, /to suspend/);
-      assert.doesNotMatch(plain, /▀▀█ +v/);
-    });
+async function checkAmberStartup(t: TestContext, theme: string, rgb: string) {
+  const f = await fixture(t, { settings: { theme } });
+  f.script(text('RESUME_FIXTURE_READY'));
+  const output = await runTui(f, ['--no-approve', '--no-session', '--', 'Check the startup header.'], expandAndQuit);
+  for (const row of [' ███████████', '██████  ██  ', ' █████  ██  ', '    ▒▒  ██  ']) {
+    assert.ok(output.includes('\x1b[38;2;' + rgb + 'm' + row + '\x1b[39m'), 'expected an amber ' + row);
+  }
+  const plain = output.replace(/\x1b\[[\d;]*m/g, '');
+  assert.match(plain, /██████  ██ +Pilcrow v\d+\.\d+\.\d+/);
+  assert.match(plain, /▒▒  ██[^\r\n]*\r+\n[^\r\n]*▒▒  ██/);
+  assert.match(plain, /Press ctrl\+o to show full startup help/);
+  assert.match(plain, /to suspend/);
+  assert.doesNotMatch(plain, /▀▀█ +v|█▄▀ █▀█/);
 }
+
+test('PH-02 shows the five-row Pilcrow mark and native hints in a PTY', { skip: !hasExpect && 'requires expect for a PTY' }, async t => {
+  await checkAmberStartup(t, 'dark', '230;162;60');
+});
+
+test('PH-02 startup mark uses the amber for light and keeps native help', { skip: !hasExpect && 'requires expect for a PTY' }, async t => {
+  await checkAmberStartup(t, 'light', '138;82;0');
+});
 
 test('PH-02 quiet startup hides the pihand mark', { skip: !hasExpect && 'requires expect for a PTY' }, async (t) => {
   const f = await fixture(t, { settings: { quietStartup: true } });
   f.script(text('RESUME_FIXTURE_READY'));
   const output = await runTui(f, ['--no-approve', '--no-session', '--', 'Check quiet startup.']);
-  assert.doesNotMatch(output, /█▄▀ █▀█|▀▀█/);
+  assert.doesNotMatch(output, /███████████|▒▒  ██|█▄▀ █▀█|▀▀█/);
 });
 
 test('PH-02 uses the pihand wordmark on Apple Terminal',
@@ -106,8 +112,8 @@ test('PH-02 uses the pihand wordmark on Apple Terminal',
     const output = await runTui(f, ['--no-approve', '--no-session', '--', 'Check the wordmark.'], quit,
       { TERM_PROGRAM: 'Apple_Terminal' });
     const plain = output.replace(/\x1b\[[\d;]*m/g, '');
-    assert.match(plain, /pihand v\d+\.\d+\.\d+/);
-    assert.doesNotMatch(plain, /█▄▀ █▀█|▀▀█/);
+    assert.match(plain, /Pilcrow v\d+\.\d+\.\d+/);
+    assert.doesNotMatch(plain, /███████████|▒▒  ██|█▄▀ █▀█|▀▀█/);
   });
 
 
@@ -115,7 +121,7 @@ test('PH-04 sends progress instructions only in the interactive terminal', { ski
   const f = await fixture(t);
   const checkPrompt = (request: WireRequest, interactive: boolean) => {
     const system = request.messages.filter(m => m.role === 'system' || m.role === 'developer').map(m => String(m.content)).join(' ');
-    const authored = system.match(/You are pihand\.[\s\S]*?where to find any artifacts\./)?.[0];
+    const authored = system.match(/You are Pilcrow\.[\s\S]*?where to find any artifacts\./)?.[0];
     assert.ok(authored && authored.trim().split(/\s+/).length <= 200, system);
     assert.match(authored, /When done, reply without a tool call: report the result and where to find any artifacts\./);
     assert.equal(authored.includes('Before your first tool call'), interactive);
@@ -133,7 +139,7 @@ test('PH-04 sends progress instructions only in the interactive terminal', { ski
   noTools.script(text('RESUME_FIXTURE_READY'));
   await runTui(noTools, ['--no-approve', '--no-session', '--no-context-files', '--tools', 'read', '--', 'TUI without editing tools']);
   checkPrompt(noTools.requests[0], true);
-  assert.doesNotMatch(JSON.stringify(noTools.requests[0].messages), /PIHAND_CONTEXT_FILE|context_path\(\)/);
+  assert.doesNotMatch(JSON.stringify(noTools.requests[0].messages), /PILCROW_CONTEXT_FILE|context_path\(\)/);
 
   for (const flags of [['-p'], ['--mode', 'json']]) {
     f.script(text('HEADLESS_PROMPT_OK'));
@@ -142,7 +148,7 @@ test('PH-04 sends progress instructions only in the interactive terminal', { ski
     assert.match(run.stdout, /HEADLESS_PROMPT_OK/);
     checkPrompt(f.requests.at(-1)!, false);
   }
-  const cliPath = process.env.PIHAND_BIN ?? fileURLToPath(new URL('../bin/pihand.js', import.meta.url));
+  const cliPath = process.env.PILCROW_BIN ?? fileURLToPath(new URL('../bin/pilcrow.js', import.meta.url));
   const rpc = new RpcClient({ cliPath, cwd: f.cwd, env: await bunRpcEnvironment(f, cliPath), args: [...f.modelArgs, '--no-session'] });
   t.after(() => rpc.stop());
   await rpc.start();
@@ -181,4 +187,39 @@ test('PH-25 shows a terminal notice only for an accepted rewrite', { skip: !hasE
   const run = await headless.run('HEADLESS');
   assert.equal(run.code,0,run.stderr);
   assert.doesNotMatch(run.stdout + run.stderr,/Context edited\./);
+});
+
+
+test('PH-30 pc continues a pihand 0.3.0 session without profile migration', { skip: !hasExpect && 'requires expect for a PTY' }, async t => {
+  const f = await fixture(t);
+  const legacy = process.env.PILCROW_LEGACY_BIN;
+  if (legacy) {
+    const version = spawnSync(legacy, ['--version'], { env: f.env, encoding: 'utf8' });
+    assert.equal(version.stdout, '0.3.0\n');
+    f.script(text('LEGACY_REPLY'));
+    await runTui({ ...f, executable: legacy, args: [] }, ['--no-approve', '--no-context-files', '--session-dir', f.sessionDir, '--session', f.session, '--', 'Legacy prompt'], quit.replace('RESUME_FIXTURE_READY', 'LEGACY_REPLY'));
+    if (process.env.PILCROW_GENERATE_FIXTURE) await cp(f.session, process.env.PILCROW_GENERATE_FIXTURE);
+  } else {
+    const nativeFixture = await readFile(new URL('../../test/fixtures/pihand-0.3.0-session.jsonl', import.meta.url), 'utf8');
+    // Rebind only the synthetic fixture's cwd before the original-byte check.
+    await writeFile(f.session, nativeFixture.replace('"cwd":"/fixture/legacy-work"', () => '"cwd":' + JSON.stringify(f.cwd)));
+  }
+  const before = await readFile(f.session);
+  const header = (await f.entries()).find(entry => entry.type === 'session');
+  assert.ok(header);
+  const settings = await readFile(join(f.agentDir, 'settings.json'));
+  const models = await readFile(join(f.agentDir, 'models.json'));
+  f.script(request => {
+    assert.ok(request.messages.some(m => m.role === 'assistant' && m.content === 'LEGACY_REPLY'));
+    return text('RESUME_FIXTURE_READY');
+  });
+  const output = await runTui(f, ['--no-approve', '--agent-dir', f.agentDir, '--session-dir', f.sessionDir, '--session', f.session, '--', 'Continue.'], quit, undefined, legacy ? 2 : 1);
+  assert.match(output.replace(/\x1b\[[\d;]*m/g, ''), /To resume this session:\r?\npc --/);
+  const after = await readFile(f.session);
+  assert.ok(after.length > before.length);
+  assert.deepEqual(after.subarray(0, before.length), before);
+  const resumed = (await f.entries()).find(entry => entry.type === 'session');
+  assert.equal(resumed?.id, header.id);
+  assert.deepEqual(await readFile(join(f.agentDir, 'settings.json')), settings);
+  assert.deepEqual(await readFile(join(f.agentDir, 'models.json')), models);
 });

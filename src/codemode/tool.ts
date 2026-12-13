@@ -16,13 +16,13 @@ export const evalParameters = Type.Object({
 });
 const outputLimit = 50 * 1024;
 const prelude = {
-  name: 'pihand-discovery', exports: ['api'],
-  source: `globalThis.api = name => globalThis.__omp_call_tool__('__pihand_api__', { name });`,
+  name: 'pilcrow-discovery', exports: ['api'],
+  source: `globalThis.api = name => globalThis.__omp_call_tool__('__pilcrow_api__', { name });`,
 };
 
 const contextPrelude = {
-  name: 'pihand-transcript', exports: ['context_path'],
-  source: "globalThis.context_path = () => globalThis.__omp_call_tool__('__pihand_context_path__', {});",
+  name: 'pilcrow-transcript', exports: ['context_path'],
+  source: "globalThis.context_path = () => globalThis.__omp_call_tool__('__pilcrow_context_path__', {});",
 };
 
 export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbound>, python: WorkerRuntime<PythonInbound, PythonOutbound>, diagnostics: Diagnostics, present: NonNullable<ToolDefinition['prepareLoadout']>, transcript?: TranscriptAccess): ToolDefinition<typeof evalParameters, EvalDetails, EvalRenderState> {
@@ -37,7 +37,7 @@ export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbo
       const activity = new EvalActivity(onUpdate);
       const contextPath = await transcript?.path(runId, 'codemode', signal);
       const snapshot: SessionSnapshot = { cwd: ctx.cwd, sessionId: ctx.sessionManager.getSessionId(), preludes: transcript ? [prelude, contextPrelude] : [prelude] };
-      const request: WorkerInbound = { type: 'run', runId, code, filename: join(ctx.cwd, `pihand-cell-${encodeURIComponent(runId)}.js`), snapshot };
+      const request: WorkerInbound = { type: 'run', runId, code, filename: join(ctx.cwd, `pilcrow-cell-${encodeURIComponent(runId)}.js`), snapshot };
       const controller = new AbortController();
       const nestedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
       let text = '';
@@ -50,14 +50,14 @@ export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbo
       };
       const reply = async (name: string, args: unknown): Promise<ToolReply> => {
         const shell = name === '__shell__';
-        const complete = name === '__pihand_api__' || name === '__pihand_context_path__' ? undefined : activity.begin(shell ? 'bash' : name);
+        const complete = name === '__pilcrow_api__' || name === '__pilcrow_context_path__' ? undefined : activity.begin(shell ? 'bash' : name);
         try {
           nestedSignal.throwIfAborted();
-          if (name === '__pihand_context_path__') {
+          if (name === '__pilcrow_context_path__') {
             if (!contextPath) throw new Error('No editable transcript for this invocation');
             return { ok: true, value: contextPath };
           }
-          if (name === '__pihand_api__') {
+          if (name === '__pilcrow_api__') {
             const selected = (args as { name?: unknown } | null)?.name;
             if (selected === undefined) return { ok: true, value: ctx.tools.map(tool => tool.name).sort() };
             const tool = ctx.tools.find(tool => tool.name === selected);

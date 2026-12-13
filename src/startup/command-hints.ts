@@ -20,10 +20,10 @@ export function installCliCommandHints({ help = false } = {}): () => void {
     let output = chunk;
     if (typeof chunk === 'string') {
       if (help && helpTitle.test(chunk)) {
-        output = chunk.replace(helpTitle, '$1ph$2 - pihand, a Pi profile with Bash and Codemode')
-          .replace(/^ {2}pi(?= |$)/gm, '  ph');
+        output = chunk.replace(helpTitle, '$1pc$2 - Pilcrow, a Pi profile with Bash and Codemode')
+          .replace(/^ {2}pi(?= |$)/gm, '  pc');
       } else if (stdout.isTTY) {
-        output = chunk.replace(quitHint, '$1ph');
+        output = chunk.replace(quitHint, '$1pc');
       }
     }
     return typeof encodingOrCallback === 'string'

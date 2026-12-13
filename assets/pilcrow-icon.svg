@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 32 32" shape-rendering="crispEdges" role="img" aria-labelledby="title desc">
+  <title id="title">Pilcrow</title>
+  <desc id="desc">A wide amber block-grid paragraph mark with two stems aligned at the bottom.</desc>
+  <path fill="#e6a23c" d="M6 8h22v4H6z M4 12h12v8H6v-4H4z M20 12h4v16h-4z"/>
+  <path fill="#e6a23c" fill-opacity=".65" d="M12 20h4v8h-4z"/>
+</svg>

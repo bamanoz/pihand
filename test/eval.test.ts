@@ -144,7 +144,7 @@ quit
   assert.match(expanded, /CODE_PREVIEW_HIDDEN/);
   assert.match(expanded, /first_fixture · succeeded/);
   assert.match(expanded, /WRAPPED_OUTPUT_TAIL/);
-  assert.doesNotMatch(collapsed + expanded, /__pihand_api__|NESTED_(ARG|RESULT)_PRIVATE/);
+  assert.doesNotMatch(collapsed + expanded, /__pilcrow_api__|NESTED_(ARG|RESULT)_PRIVATE/);
   assertDeclarations(f);
   const output = '\x1b[35mVISIBLE_OUTPUT_HEAD\x1b[0m\n' + 'x'.repeat(336) + 'WRAPPED_OUTPUT_TAIL\n';
   assert.equal(providerResult(f, 'call_display'), output);
@@ -216,7 +216,7 @@ test('PH-18 bounds persisted activity and preserves shell failure, timeout and s
     call('call_python', 'print("PYTHON_SHOULD_NOT_RUN")', { language: 'python' }),
     text('RUNTIME_FINISHED'),
   );
-  const run = await f.run('Check Eval limits and outcomes.', extension, { env: { PIHAND_DIAGNOSTICS: '1' } });
+  const run = await f.run('Check Eval limits and outcomes.', extension, { env: { PILCROW_DIAGNOSTICS: '1' } });
   assert.equal(run.code, 0, run.stderr);
   assert.equal(f.requests.length, 6);
   assertDeclarations(f);
@@ -298,7 +298,7 @@ test('PH-18 retains Python state, bridges shared tools, and resets only Python o
     evalCell('call_js_read', 'print(jsSeed); print(await sh(\'printf %s "$python_fixture"\'));'),
     text('DONE'),
   );
-  const run = await f.run('Check Python and shared dispatch.', extension, { env: { PIHAND_DIAGNOSTICS: '1' } });
+  const run = await f.run('Check Python and shared dispatch.', extension, { env: { PILCROW_DIAGNOSTICS: '1' } });
   assert.equal(run.code, 0, run.stderr);
   assertDeclarations(f);
   const result = (id: string, failed = false) => {

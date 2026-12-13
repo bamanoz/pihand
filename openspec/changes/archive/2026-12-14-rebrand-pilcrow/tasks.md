@@ -1,0 +1,59 @@
+# Implementation tasks
+
+- [x] Obtain explicit approval of scoped npm identity, pc-only install, migration compatibility, TUI design, exact evidence, and in-place GitHub rename. Recheck namespace and authorization before any public write.
+- [x] Keep approved README layout and artwork. Update install, usage, troubleshooting/compatibility, release and OpenSpec workflow docs. Rename the entry to bin/pilcrow.ts and update emitted entry, build, manifest, Bun lock and scoped pack identity. No dependency upgrade.
+- [x] Apply CLI, TUI, model prompt, MCP and configuration names and compatibility paths above. Verify help, both version flags, native lifecycle, PTY rows, fallbacks and no noise. Preserve legacy cleanup identifiers and opt-in event fields.
+- [x] Add and update the exact tests and bindings in evidence-plan.md. Retain all unaffected evidence. Run strict OpenSpec and scoped Focused Spec, archive via OpenSpec and migrate exact bindings; keep unrelated draft and platform qualifications separate.
+- [ ] Run post-archive native tests, the runner contract, and regression/restore checks before qualifying the archive.
+- [ ] Build and qualify a clean commit-bound scoped tarball on macOS and Linux arm64. Verify existing pihand and new pc side by side in isolated prefixes; record toolchains, digests and limits. Do not claim Windows or x64.
+- [ ] With authorization, publish exact verified bytes with Bun, verify by anonymous npm install, then rename the same GitHub repository, update origin, push verified history and tag, and verify remote/local refs. Record partial outcomes separately if any external step fails.
+
+## Planned file paths
+
+- Identity and docs: package.json, bun.lock, README.md, assets/README.md, the approved assets/pilcrow-icon.svg and existing artwork retained, openspec/README.md, bin/pilcrow.ts (moves bin/pihand.ts), test/fixtures/pihand-0.3.0-session.jsonl (new, synthetic conversation from the actual old binary).
+- Apply within the following existing files only as needed for renamed behavior and assertions:
+- bin/pihand.ts
+- docs/releasing.md
+- docs/runtime-compatibility.md
+- docs/usage.md
+- scripts/build-bun.mjs
+- scripts/release-local.mjs
+- src/bash/mcp.ts
+- src/bash/retained-shell.ts
+- src/codemode/python-worker.ts
+- src/codemode/tool.ts
+- src/codemode/worker-runtime.ts
+- src/codemode/worker.ts
+- src/diagnostics.ts
+- src/profile/extension.ts
+- src/startup/brand.ts
+- src/startup/command-hints.ts
+- src/startup/profile-settings.ts
+- src/startup/project-trust.ts
+- src/startup/run.ts
+- src/startup/session-runtime.ts
+- src/startup/supervisor.ts
+- src/startup/ui.ts
+- src/startup/version.ts
+- src/transcript/context-meter.ts
+- src/transcript/coordinator.ts
+- src/transcript/ownership.ts
+- src/transcript/snapshot.ts
+- test/bash-mcp.test.ts
+- test/bash.test.ts
+- test/bun-runtime.test.ts
+- test/cli.test.ts
+- test/codemode-settings.test.ts
+- test/context-primitives.test.ts
+- test/context.test.ts
+- test/context-transcript.test.ts
+- test/eval.test.ts
+- test/fixture-provider.ts
+- test/project-context.test.ts
+- test/release-local.test.ts
+- test/resume.test.ts
+- test/startup-output.test.ts
+- test/transcript-cleanup.test.ts
+- test/windows-supervisor.test.ts
+- Native plan: openspec/changes/rebrand-pilcrow/{proposal.md,design.md,tasks.md,evidence-plan.md,specs/cli-delivery/spec.md,specs/model-interface/spec.md,specs/context-management/spec.md,specs/observability/spec.md}; verification.md during apply; .focused-spec/evidence.yaml during apply and archive. OpenSpec owns canonical output to the same four capabilities and its native archive move. Historic archives and existing notification-draft contents are not rewritten.
+- Release-owned paths: commit-bound archive, checksum, release receipt and verification record under the CC release records; existing GitHub repository and origin, no new repository, no changes to CC template or registry of checkout bindings.

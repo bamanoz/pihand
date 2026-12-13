@@ -13,15 +13,15 @@ const native = 'mcp__fixture_local__echo';
 const hint = 'MCP from Bash:';
 const shQuote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 const call = (value: string, server = service, tool = 'echo') =>
-  'ph mcp call ' + shQuote(server) + ' ' + shQuote(tool) + ' ' + shQuote(JSON.stringify({ value }));
+  'pc mcp call ' + shQuote(server) + ' ' + shQuote(tool) + ' ' + shQuote(JSON.stringify({ value }));
 const bash = (id: string, command: string, timeout?: number) => toolCall(id, 'bash', { command, timeout });
 
 async function setup(t: TestContext, config: Record<string, unknown> = {}) {
   const f = await fixture(t);
-  // Use the packaged command when exercising an installed candidate, or point ph at the built CLI.
+  // Use the packaged command when exercising an installed candidate, or point pc at the built CLI.
   const bin = join(f.root, 'bin');
   await mkdir(bin);
-  await writeFile(join(bin, 'ph'), '#!/bin/sh\nexec ' + [f.executable, ...f.args].map(shQuote).join(' ') + ' "$@"\n', { mode: 0o700 });
+  await writeFile(join(bin, 'pc'), '#!/bin/sh\nexec ' + [f.executable, ...f.args].map(shQuote).join(' ') + ' "$@"\n', { mode: 0o700 });
   f.env.PATH = bin + delimiter + f.env.PATH;
   const script = join(f.root, 'stdio-fixture.mjs');
   const trace = join(f.root, 'server.jsonl');
@@ -87,9 +87,9 @@ test('PH-23 MCP help lists the session-only Bash commands', async t => {
   const help = await f.command(['mcp', '--help']);
   assert.equal(help.code, 0, help.stderr);
   for (const command of ['add', 'remove', 'list', 'login', 'logout', 'tools', 'call']) {
-    assert.match(help.stdout, new RegExp('^  ph mcp ' + command + '\\b', 'm'));
+    assert.match(help.stdout, new RegExp('^  pc mcp ' + command + '\\b', 'm'));
   }
-  assert.match(help.stdout, /active pihand Bash tool invocation/);
+  assert.match(help.stdout, /active Pilcrow Bash tool invocation/);
   assert.doesNotMatch(help.stdout, /^  pi mcp /m);
   const list = await f.command(['mcp', 'list', '--json']);
   assert.equal(list.code, 0, list.stderr);
@@ -100,8 +100,8 @@ test('PH-23 Bash discovers and calls MCP on the live Pi connection', async t => 
   for (const withCodemode of [true, false]) {
     const f = await setup(t);
     f.script(
-      bash('list', 'ph mcp tools ' + service),
-      bash('schema', 'ph mcp tools ' + service + ' echo'),
+      bash('list', 'pc mcp tools ' + service),
+      bash('schema', 'pc mcp tools ' + service + ' echo'),
       bash('direct', call('direct')),
       ...(withCodemode ? [
         evalCell('codemode_mcp', 'print(JSON.stringify((await tool.' + native + '({value:"codemode"})).structuredContent));'),
@@ -139,9 +139,9 @@ test('PH-23 Bash discovers and calls MCP on the live Pi connection', async t => 
     const metadata = f.requests[1].messages.filter(message => message.role !== 'tool');
     const hints = metadata.filter(message => JSON.stringify(message.content).includes(hint));
     assert.equal(hints.length, 1);
-    assert.match(JSON.stringify(hints), /ph mcp tools <server>/);
+    assert.match(JSON.stringify(hints), /pc mcp tools <server>/);
     assert.match(JSON.stringify(hints), /fixture-local/);
-    assert.doesNotMatch(JSON.stringify(metadata), /FIXTURE_SCHEMA_MARKER|PIHAND_BASH_MCP_|Fixture echo/);
+    assert.doesNotMatch(JSON.stringify(metadata), /FIXTURE_SCHEMA_MARKER|PILCROW_BASH_MCP_|Fixture echo/);
     assert.ok(JSON.stringify(hints).length < 1000);
     assert.doesNotMatch(JSON.stringify(await f.entries()), /MCP from Bash:/);
   }
@@ -176,18 +176,18 @@ test('PH-23 Bash MCP denies unavailable calls without dispatch', async t => {
   const outside = await f.command(['mcp', 'call', service, 'echo', '{"value":"outside"}']);
   assert.equal(outside.code, 1);
   assert.equal(outside.stdout, '');
-  assert.match(outside.stderr, /requires an active pihand Bash tool invocation/);
-  const saved = 'printf "%s\\n%s\\n" "$PIHAND_BASH_MCP_PORT" "$PIHAND_BASH_MCP_TOKEN" > credentials';
+  assert.match(outside.stderr, /requires an active Pilcrow Bash tool invocation/);
+  const saved = 'printf "%s\\n%s\\n" "$PILCROW_BASH_MCP_PORT" "$PILCROW_BASH_MCP_TOKEN" > credentials';
   f.script(
     bash('hook', call('block')),
     bash('hidden', call('never', service, 'private')),
-    bash('invalid', 'ph mcp call ' + service + " echo '[]'"),
-    bash('schema_invalid', 'ph mcp call ' + service + " echo '{}'"),
-    bash('oversized', 'printf -v x "%070000d" 1; ph mcp call ' + service + ' echo "{\\"value\\":\\"$x\\"}"'),
-    bash('stash', saved + '; ph mcp tools ' + service + ' >/dev/null'),
-    bash('stale', 'fresh=$PIHAND_BASH_MCP_TOKEN; { read -r PIHAND_BASH_MCP_PORT; read -r PIHAND_BASH_MCP_TOKEN; } < credentials; ' +
-      'test -n "$fresh" && test "$fresh" != "$PIHAND_BASH_MCP_TOKEN" || exit 44; ' +
-      'export PIHAND_BASH_MCP_PORT PIHAND_BASH_MCP_TOKEN; ' + call('stale')),
+    bash('invalid', 'pc mcp call ' + service + " echo '[]'"),
+    bash('schema_invalid', 'pc mcp call ' + service + " echo '{}'"),
+    bash('oversized', 'printf -v x "%070000d" 1; pc mcp call ' + service + ' echo "{\\"value\\":\\"$x\\"}"'),
+    bash('stash', saved + '; pc mcp tools ' + service + ' >/dev/null'),
+    bash('stale', 'fresh=$PILCROW_BASH_MCP_TOKEN; { read -r PILCROW_BASH_MCP_PORT; read -r PILCROW_BASH_MCP_TOKEN; } < credentials; ' +
+      'test -n "$fresh" && test "$fresh" != "$PILCROW_BASH_MCP_TOKEN" || exit 44; ' +
+      'export PILCROW_BASH_MCP_PORT PILCROW_BASH_MCP_TOKEN; ' + call('stale')),
     bash('large_result', call('large')),
     bash('timeout', call('hold') + '; ' + call('after-timeout'), 1.5),
     text('SESSION_DONE'),
@@ -237,7 +237,7 @@ test('PH-23 Bash MCP denies unavailable calls without dispatch', async t => {
     await until(() => messages.some(event => event.type === 'response' && event.id === 'bash'), 'user Bash response');
     const userBash = messages.find(event => event.type === 'response' && event.id === 'bash');
     assert.equal(userBash?.data?.exitCode, 1);
-    assert.match(userBash?.data?.output ?? '', /requires an active pihand Bash tool invocation/);
+    assert.match(userBash?.data?.output ?? '', /requires an active Pilcrow Bash tool invocation/);
     child.stdin.end();
     const [code, signal] = await closed;
     assert.equal(signal, null, errors);
@@ -255,11 +255,11 @@ test('PH-23 Bash MCP emits correlated content-free diagnostics', async t => {
   for (const enabled of [true, false]) {
     const f = await setup(t);
     f.script(bash('ok', call('PRIVATE_ARGUMENT_MARKER')), bash('denied', call('block')), text('SESSION_DONE'));
-    const run = await f.run('Check diagnostic boundaries.', await policy(f), { env: { PIHAND_DIAGNOSTICS: enabled ? '1' : '0' } });
+    const run = await f.run('Check diagnostic boundaries.', await policy(f), { env: { PILCROW_DIAGNOSTICS: enabled ? '1' : '0' } });
     checkRun(run);
     assert.equal(output(run, 'ok').isError, false);
     assert.equal(output(run, 'denied').isError, true);
-    assert.doesNotMatch(run.stderr, /PRIVATE_ARGUMENT_MARKER|FIXTURE_RESULT_MARKER|FIXTURE_SCHEMA_MARKER|fixture-local|fixture_local|Fixture policy|PIHAND_BASH_MCP_|ph mcp|[a-f0-9]{64}/);
+    assert.doesNotMatch(run.stderr, /PRIVATE_ARGUMENT_MARKER|FIXTURE_RESULT_MARKER|FIXTURE_SCHEMA_MARKER|fixture-local|fixture_local|Fixture policy|PILCROW_BASH_MCP_|pc mcp|[a-f0-9]{64}/);
     const records = run.stderr.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
     const dispatch = records.filter(record => record.operation === 'mcp.bash.dispatch');
     const runId = records.find(record => record.operation === 'pihand.run')?.run_id;
@@ -287,7 +287,7 @@ test('PH-23 Bash MCP emits correlated content-free diagnostics', async t => {
 
 test('PH-27 Bash MCP and transcript rewrite finish once under Bun', async t => {
   const f = await setup(t);
-  const rewrite = 'const fs=await import("node:fs/promises");const p=process.env.PIHAND_CONTEXT_FILE;const x=JSON.parse(await fs.readFile(p,"utf8"));x.messages=[{role:"user",content:[{type:"text",text:"IPC_REWRITE_ACCEPTED"}]}];await fs.writeFile(p,JSON.stringify(x));';
+  const rewrite = 'const fs=await import("node:fs/promises");const p=process.env.PILCROW_CONTEXT_FILE;const x=JSON.parse(await fs.readFile(p,"utf8"));x.messages=[{role:"user",content:[{type:"text",text:"IPC_REWRITE_ACCEPTED"}]}];await fs.writeFile(p,JSON.stringify(x));';
   f.script(bash('rewrite', call('one-effect') + ' && node --input-type=module -e ' + JSON.stringify(rewrite)), text('SESSION_DONE'));
   const run = await f.run('PRE_EDIT');
   checkRun(run);

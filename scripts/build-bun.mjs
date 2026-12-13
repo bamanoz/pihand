@@ -19,6 +19,6 @@ async function scan(dir) {
 }
 for (const dir of ['bin', 'src', 'test']) await scan(dir);
 run(['build', '--no-bundle', '--target=bun', '--root=.', '--outdir=dist', ...entries]);
-const cli = 'dist/bin/pihand.js';
+const cli = 'dist/bin/pilcrow.js';
 await writeFile(cli, '#!/usr/bin/env -S bun --no-env-file\n' + await readFile(cli, 'utf8'));
 await chmod(cli, 0o755);

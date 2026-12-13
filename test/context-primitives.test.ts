@@ -17,7 +17,7 @@ const assistant = (...calls: string[]) => ({ ...model, role: 'assistant' as cons
 const result = (id: string, value: string) => ({ role: 'toolResult' as const, toolName: 'bash', toolCallId: id,
   isError: false, content: [text(value)], timestamp: Date.now() });
 const workingDir = async (t: TestContext) => {
-  const directory = await mkdtemp(join(process.env.PIHAND_TEST_TMPDIR ?? tmpdir(), 'ph25-primitive-'));
+  const directory = await mkdtemp(join(process.env.PILCROW_TEST_TMPDIR ?? tmpdir(), 'ph25-primitive-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   return directory;
 };

@@ -6,11 +6,11 @@ export function installProfileSettings(SettingsManager: typeof PiSettingsManager
   // This affects only this process and never rewrites user or project settings.
   const getProjectSettings = SettingsManager.prototype.getProjectSettings;
   const getDefaultTools = SettingsManager.prototype.getDefaultTools;
-  const pihandDefaultTools = ['bash', 'codemode'];
+  const pilcrowDefaultTools = ['bash', 'codemode'];
   Object.assign(SettingsManager.prototype, {
     getDefaultTools(this: PiSettingsManager) {
       const entries = this.getSettings().defaultTools;
-      if (entries === undefined) return [...pihandDefaultTools];
+      if (entries === undefined) return [...pilcrowDefaultTools];
       // Pi resolves a modifier-only list against its stock tools. Substitute just
       // that base; plain lists (including []) still go through Pi's own resolver.
       if (!Array.isArray(entries) || entries.length === 0 || !entries.every(entry =>
@@ -18,7 +18,7 @@ export function installProfileSettings(SettingsManager: typeof PiSettingsManager
         return getDefaultTools.call(this);
       }
       const profile = this.getGlobalSettings().defaultTools;
-      const selected = new Set(Array.isArray(profile) && profile.length === 0 ? [] : pihandDefaultTools);
+      const selected = new Set(Array.isArray(profile) && profile.length === 0 ? [] : pilcrowDefaultTools);
       for (const entry of entries) {
         if (entry.length === 1) continue;
         if (entry[0] === '+') selected.add(entry.slice(1));

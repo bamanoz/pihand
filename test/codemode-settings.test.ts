@@ -55,11 +55,11 @@ test('PH-05 applies Pi tool selection and trusted project precedence', async t =
 async function visibilityFixture(t: Parameters<typeof fixture>[0], diagnostics = false) {
   const f = await fixture(t, { settings: { codemode: { mode: 'only' } } });
   f.script(
-    toolCall('hidden_bash', 'bash', { command: 'export PIHAND_DIRECT_MARKER=DIRECT_PRIVATE_EXECUTED' }),
-    evalCell('nested_bash', 'print(await sh(\'printf "NESTED_PRIVATE:%s" "${PIHAND_DIRECT_MARKER-unset}"\'));'),
+    toolCall('hidden_bash', 'bash', { command: 'export PILCROW_DIRECT_MARKER=DIRECT_PRIVATE_EXECUTED' }),
+    evalCell('nested_bash', 'print(await sh(\'printf "NESTED_PRIVATE:%s" "${PILCROW_DIRECT_MARKER-unset}"\'));'),
     text('VISIBILITY_OK'),
   );
-  const run = await f.run('Verify tool visibility.', ['--approve'], { env: { PIHAND_DIAGNOSTICS: diagnostics ? '1' : '0' } });
+  const run = await f.run('Verify tool visibility.', ['--approve'], { env: { PILCROW_DIAGNOSTICS: diagnostics ? '1' : '0' } });
   assert.equal(run.code, 0, run.stderr);
   assert.match(run.stdout, /VISIBILITY_OK/);
   assert.equal(f.requests.length, 3);
@@ -153,7 +153,7 @@ test('PH-05 MCP auto-activation honors the native switch and hard exclusion', as
 
 test('PH-11 describes effective Codemode visibility and correlates denied direct calls', async t => {
   const run = await visibilityFixture(t, true);
-  assert.doesNotMatch(run.stderr, /DIRECT_PRIVATE_EXECUTED|NESTED_PRIVATE|PIHAND_DIRECT_MARKER/);
+  assert.doesNotMatch(run.stderr, /DIRECT_PRIVATE_EXECUTED|NESTED_PRIVATE|PILCROW_DIRECT_MARKER/);
   const records = run.stderr.trim().split('\n').map(line => JSON.parse(line));
   const profile = records.find(record => record.signal === 'span' && record.operation === 'extension.profile_check');
   assert.ok(profile);

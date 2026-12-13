@@ -14,8 +14,8 @@ const cc = fileURLToPath(new URL('../../../cc/', import.meta.url));
 const publicConfig = { registry: 'https://registry.npmjs.org/', access: 'public' };
 
 async function repoFixture(t: TestContext, lockVersion = '0.1.1', publication?: { registry: string; access: string }) {
-  const base = process.env.PIHAND_TEST_TMPDIR ?? (existsSync(join(cc, 'cc.yaml')) ? cc : tmpdir());
-  const root = await realpath(await mkdtemp(join(base, '.pihand-release-test-')));
+  const base = process.env.PILCROW_TEST_TMPDIR ?? (existsSync(join(cc, 'cc.yaml')) ? cc : tmpdir());
+  const root = await realpath(await mkdtemp(join(base, '.pilcrow-release-test-')));
   t.after(() => rm(root, { recursive: true, force: true }));
   const cwd = join(root, 'repo');
   const output = join(root, 'output');
@@ -24,8 +24,8 @@ async function repoFixture(t: TestContext, lockVersion = '0.1.1', publication?: 
   const env = { PATH: [bin, dirname(process.execPath), process.env.PATH].join(delimiter), HOME: root,
     GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
   const git = (...args: string[]) => execFileSync('git', args, { cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-  const packageText = JSON.stringify({ name: 'pihand', version: '0.1.1', private: !publication,
-    ...(publication ? { license: 'MIT', publishConfig: publication } : {}), bin: { ph: 'dist/bin/pihand.js' } });
+  const packageText = JSON.stringify({ name: '@bamanoz/pilcrow', version: '0.1.1', private: !publication,
+    ...(publication ? { license: 'MIT', publishConfig: publication } : {}), bin: { pc: 'dist/bin/pilcrow.js' } });
   await writeFile(join(cwd, 'package.json'), packageText);
   if (lockVersion === '0.1.1') await writeFile(join(cwd, 'bun.lock'), '{"lockfileVersion":2}\n');
   await writeFile(join(cwd, 'source.txt'), 'committed input\n');
@@ -89,7 +89,7 @@ test('release refuses mismatched metadata and preserves existing tags and output
   assert.equal(signals(f.run().stderr)[0].reason, 'tag_exists');
   assert.equal(f.git('rev-parse', 'refs/tags/v0.1.1'), tagBefore);
   f.git('tag', '-d', 'v0.1.1');
-  const artifact = join(f.output, 'pihand-0.1.1');
+  const artifact = join(f.output, 'bamanoz-pilcrow-0.1.1');
   await mkdir(artifact);
   await writeFile(join(artifact, 'keep'), 'keep\n');
   assert.equal(signals(f.run().stderr)[0].reason, 'artifact_exists');
@@ -110,17 +110,17 @@ case "$1" in
     mkdir -p package/dist/bin
     ${packedManifestOverride === undefined ? 'cp package.json package/package.json' : "printf '%s' " + shellLiteral(packedManifestOverride) + ' > package/package.json'}
     if test -f LICENSE; then cp LICENSE package/LICENSE; fi
-    printf '%s\n' '#!/bin/sh' 'case "$1" in --version|-v) echo 0.1.1;; --help) echo "ph - pihand";; *) exit 8;; esac' > package/dist/bin/pihand.js
-    chmod +x package/dist/bin/pihand.js
-    tar -cf "$5/pihand-0.1.1.tgz" package;;
+    printf '%s\n' '#!/bin/sh' 'case "$1" in --version|-v) echo 0.1.1;; --help) echo "pc - Pilcrow";; *) exit 8;; esac' > package/dist/bin/pilcrow.js
+    chmod +x package/dist/bin/pilcrow.js
+    tar -cf "$5/bamanoz-pilcrow-0.1.1.tgz" package;;
   install)
     if test "$2" = --global; then
       mkdir -p "$BUN_INSTALL/bin"
-      cp package/dist/bin/pihand.js "$BUN_INSTALL/bin/ph"
+      cp package/dist/bin/pilcrow.js "$BUN_INSTALL/bin/pc"
     else
       test "$2" = --frozen-lockfile; test "$(cat source.txt)" = 'committed input'; test ! -e ignored.txt
       mkdir -p dist/test node_modules
-      printf '%s\n' "require('node:test')('release installed ph runs Bash and Eval', () => { require('node:assert').ok(require('node:fs').existsSync(process.env.PIHAND_BIN)) })" > dist/test/cli.test.js
+      printf '%s\n' "require('node:test')('release installed ph runs Bash and Eval', () => { require('node:assert').ok(require('node:fs').existsSync(process.env.PILCROW_BIN)) })" > dist/test/cli.test.js
     fi;;
   *) exit 9;;
 esac`);
@@ -131,7 +131,7 @@ case "$1" in
     ${fail ? 'exit 9;' : ''}
     test "$2" = --global; test "$3" = --prefix; test "$5" = --include=optional; test ! -e node_modules
     test -z "$(ls -A "$4")"
-    tar -xf "$6" -C "$4"; mkdir "$4/bin"; cp "$4/package/dist/bin/pihand.js" "$4/bin/ph";;
+    tar -xf "$6" -C "$4"; mkdir "$4/bin"; cp "$4/package/dist/bin/pilcrow.js" "$4/bin/pc";;
   *) exit 9;;
 esac`);
 }
@@ -144,9 +144,9 @@ test('release finalizes an exact commit-bound artifact and annotated tag after s
   assert.equal(result.status, 0, result.stderr);
   const receipt = JSON.parse(result.stdout);
   const digest = createHash('sha256').update(await readFile(receipt.artifact)).digest('hex');
-  const dest = join(f.output, 'pihand-0.1.1');
+  const dest = join(f.output, 'bamanoz-pilcrow-0.1.1');
   assert.equal(receipt.sha256, digest);
-  assert.equal(await readFile(join(dest, 'SHA256SUMS'), 'utf8'), digest + '  pihand-0.1.1.tgz\n');
+  assert.equal(await readFile(join(dest, 'SHA256SUMS'), 'utf8'), digest + '  bamanoz-pilcrow-0.1.1.tgz\n');
   const manifest = JSON.parse(await readFile(join(dest, 'release.json'), 'utf8'));
   assert.equal(manifest.commit, f.git('rev-parse', 'HEAD'));
   assert.equal(manifest.version, '0.1.1');
@@ -157,7 +157,7 @@ test('release finalizes an exact commit-bound artifact and annotated tag after s
   const logs = signals(result.stderr).filter(r => r.signal === 'log');
   assert.deepEqual(logs.map(r => r.stage), ['preflight', 'source', 'checks', 'pack', 'install_smoke', 'artifact', 'tag']);
   assert.ok(logs.every(r => r.outcome === 'success'));
-  assert.deepEqual(await readdir(f.output), ['pihand-0.1.1']);
+  assert.deepEqual(await readdir(f.output), ['bamanoz-pilcrow-0.1.1']);
 });
 
 test('an installation failure discards the unverified artifact and leaves Git unchanged', async t => {
@@ -180,16 +180,17 @@ test('PH-22 public npm candidate is verified without publishing or tagging', asy
   const result = f.run(false, true);
   assert.equal(result.status, 0, result.stderr);
   const receipt = JSON.parse(result.stdout);
-  const dest = join(f.output, 'pihand-0.1.1');
-  assert.equal(receipt.artifact, join(dest, 'pihand-0.1.1.tgz'));
+  const dest = join(f.output, 'bamanoz-pilcrow-0.1.1');
+  assert.equal(receipt.artifact, join(dest, 'bamanoz-pilcrow-0.1.1.tgz'));
   const digest = createHash('sha256').update(await readFile(receipt.artifact)).digest('hex');
   const artifactFile = (name: string) => execFileSync('tar', ['-xOf', receipt.artifact, 'package/' + name], { encoding: 'utf8' });
   assert.deepEqual(JSON.parse(artifactFile('package.json')), {
-    name: 'pihand', version: '0.1.1', private: false, license: 'MIT',
-    publishConfig: publicConfig, bin: { ph: 'dist/bin/pihand.js' },
+    name: '@bamanoz/pilcrow', version: '0.1.1', private: false, license: 'MIT',
+    publishConfig: publicConfig, bin: { pc: 'dist/bin/pilcrow.js' },
   });
   assert.equal(artifactFile('LICENSE'), 'MIT fixture license text\n');
   const provenance = JSON.parse(await readFile(join(dest, 'release.json'), 'utf8'));
+  assert.equal(provenance.name, '@bamanoz/pilcrow');
   assert.equal(provenance.commit, f.git('rev-parse', 'HEAD'));
   assert.equal(provenance.sha256, digest);
   assert.equal(receipt.sha256, digest);
@@ -197,7 +198,7 @@ test('PH-22 public npm candidate is verified without publishing or tagging', asy
   assert.equal(f.git('tag', '--list'), '');
   assert.deepEqual((await readFile(f.npmTrace, 'utf8')).trim().split('\n'),
     ['npm:--version', 'bun:--version', 'bun:install', 'bun:--no-env-file', 'bun:--no-env-file', 'bun:--no-env-file', 'bun:--no-env-file', 'bun:pm', 'npm:install', 'bun:install']);
-  assert.deepEqual(await readdir(f.output), ['pihand-0.1.1']);
+  assert.deepEqual(await readdir(f.output), ['bamanoz-pilcrow-0.1.1']);
 });
 
 test('release refuses an invalid public registry and drift in packed public metadata', async t => {
@@ -217,4 +218,19 @@ test('release refuses an invalid public registry and drift in packed public meta
   assert.equal(log.reason, 'publication_metadata');
   assert.deepEqual(await readdir(drift.output), []);
   assert.equal(drift.git('tag', '--list'), '');
+});
+
+
+test('release refuses scoped identity drift and a legacy command in the archive', async t => {
+  for (const drift of [{ name: 'pihand' }, { bin: { pc: 'dist/bin/pilcrow.js', ph: 'dist/bin/pilcrow.js' } }]) {
+    const f = await repoFixture(t, '0.1.1', publicConfig);
+    await fixtureTools(f, false, JSON.stringify({ ...JSON.parse(f.packageText), ...drift }));
+    const result = f.run(false, true);
+    assert.equal(result.status, 1, result.stderr);
+    const log = signals(result.stderr).filter(r => r.signal === 'log').at(-1);
+    assert.equal(log.stage, 'pack');
+    assert.equal(log.reason, 'artifact_identity');
+    assert.deepEqual(await readdir(f.output), []);
+    assert.equal(f.git('tag', '--list'), '');
+  }
 });

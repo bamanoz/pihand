@@ -7,8 +7,8 @@ import { materializeTranscript, TranscriptSnapshot, type TranscriptFile, type Tr
 type Lease = { file: TranscriptFile; finish: Finish; nestedFailed: boolean };
 type Candidate = { revision: TranscriptRevision; finish: Finish };
 type Request = { anchor: string; snapshot: TranscriptSnapshot };
-const conflictNotice = '[pihand transcript] Conflicting edits in one tool batch; no edit was accepted. If you retry, use one editing invocation.';
-const rollbackNotice = '[pihand transcript] The provider rejected the edited history. The last accepted context was restored.';
+const conflictNotice = '[pilcrow transcript] Conflicting edits in one tool batch; no edit was accepted. If you retry, use one editing invocation.';
+const rollbackNotice = '[pilcrow transcript] The provider rejected the edited history. The last accepted context was restored.';
 
 // One coordinator per native session. No worker or extension owns the branch.
 export class TranscriptCoordinator implements TranscriptAccess {

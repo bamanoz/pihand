@@ -1,3 +1,5 @@
-# pihand artwork
+# Artwork
 
-The [README banner](pihand.svg) and [square icon](pihand-icon.svg) use flat colors on an integer pixel grid. In the banner, reuse the icon’s exact `p` and `h` silhouettes in gold and render `i`, `a`, `n`, and `d` in white as compact three-column bitmap glyphs. The wordmark is the only graphic inside the banner; don’t repeat the icon next to it. Use a thick rectangular frame with 90-degree corners for both assets. No gradients, rounded corners, bevels, or shadows. These conventions apply to static artwork, not the terminal startup mark.
+The README uses the [standalone Pilcrow mark](pilcrow-icon.svg): an amber paragraph mark on transparency, with no text or frame. Its five terminal-cell rows are inspired by the [OMP startup mark](https://github.com/can1357/oh-my-pi/blob/v19.4.11/packages/coding-agent/src/ui/welcome/logo.ts), not the OMP repository SVG. Keep the stepped bowl and both stems on the same baseline.
+
+Previous pihand artwork: [banner](archive/pihand.svg) and [square icon](archive/pihand-icon.svg).

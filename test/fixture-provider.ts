@@ -10,7 +10,7 @@ import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import type { AgentToolResult, FileEntry, JsonAgentSessionEvent } from '@earendil-works/pi-coding-agent';
 
-const sourceBin = fileURLToPath(new URL('../bin/pihand.js', import.meta.url));
+const sourceBin = fileURLToPath(new URL('../bin/pilcrow.js', import.meta.url));
 const ccRoot = fileURLToPath(new URL('../../../cc/', import.meta.url));
 
 type WireContent = string | readonly { type: string; text?: string }[] | null;
@@ -79,10 +79,10 @@ export async function readJsonl<T = unknown>(file: string): Promise<T[]> {
 
 /** Script the provider, not the application. Each step consumes one real HTTP request. */
 export async function fixture(t: Pick<TestContext, 'after'>, { settings, model, argv = [], env: extraEnv, scratchRoot }: FixtureOptions = {}) {
-  const base = resolve(scratchRoot ?? process.env.PIHAND_TEST_TMPDIR ?? (
+  const base = resolve(scratchRoot ?? process.env.PILCROW_TEST_TMPDIR ?? (
     existsSync(join(ccRoot, 'cc.yaml')) ? ccRoot : tmpdir()
   ));
-  const root = await mkdtemp(join(base, '.pihand-test-'));
+  const root = await mkdtemp(join(base, '.pilcrow-test-'));
   const home = join(root, 'home');
   const cwd = join(root, 'work');
   const agentDir = join(home, '.pi', 'agent');
@@ -94,8 +94,8 @@ export async function fixture(t: Pick<TestContext, 'after'>, { settings, model, 
   const steps: ScriptStep[] = [];
   const failures: unknown[] = [];
   const children = new Set<ChildProcess>();
-  const executable = process.env.PIHAND_BIN ? resolve(process.env.PIHAND_BIN) : 'bun';
-  const args = process.env.PIHAND_BIN ? [...argv] : ['--no-env-file', sourceBin, ...argv];
+  const executable = process.env.PILCROW_BIN ? resolve(process.env.PILCROW_BIN) : 'bun';
+  const args = process.env.PILCROW_BIN ? [...argv] : ['--no-env-file', sourceBin, ...argv];
   const modelDefinition = { id: 'probe', contextWindow: 128_000, maxTokens: 4096, ...model };
   const modelArgs = ['--provider', 'fixture', '--model', modelDefinition.id];
   // Allow executable discovery, but inherit no credentials, provider/proxy settings or Node hooks.
@@ -224,6 +224,6 @@ export async function bunRpcEnvironment(f: Awaited<ReturnType<typeof fixture>>, 
   await mkdir(bin, { recursive: true });
   const quote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'";
   if (process.platform === 'win32') throw new Error('Use the native Windows supervisor fixture for Windows CLI coverage');
-  await writeFile(join(bin, 'node'), '#!/bin/sh\nif [ "$1" = ' + quote(cli) + ' ]; then unset PIHAND_CONTEXT_FILE PIHAND_BASH_MCP_PORT PIHAND_BASH_MCP_TOKEN NODE_CHANNEL_FD NODE_CHANNEL_SERIALIZATION_MODE; exec bun --no-env-file "$@"; fi\nexec ' + quote(process.execPath) + ' "$@"\n', { mode: 0o700 });
+  await writeFile(join(bin, 'node'), '#!/bin/sh\nif [ "$1" = ' + quote(cli) + ' ]; then unset PILCROW_CONTEXT_FILE PILCROW_BASH_MCP_PORT PILCROW_BASH_MCP_TOKEN NODE_CHANNEL_FD NODE_CHANNEL_SERIALIZATION_MODE; exec bun --no-env-file "$@"; fi\nexec ' + quote(process.execPath) + ' "$@"\n', { mode: 0o700 });
   return { ...f.env, PATH: bin + delimiter + f.env.PATH };
 }

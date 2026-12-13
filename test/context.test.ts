@@ -58,7 +58,7 @@ function rawToolResult(entries: FileEntry[], id: string): ToolResultEntry {
 
 function conversation(request: WireRequest): WireMessage[] {
   return request.messages.filter((message) => message.role !== 'system' && !(
-    message.role === 'user' && contentText(message.content).startsWith('[pihand meter]')
+    message.role === 'user' && contentText(message.content).startsWith('[pilcrow meter]')
   ));
 }
 

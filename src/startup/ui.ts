@@ -68,7 +68,7 @@ async function dialog(settings: SettingsManager, build: (ui: TuiMainScreen, fini
       widget = build(ui, resolve);
       ui.addChild(widget.component);
       ui.setFocus(widget.focus ?? widget.component);
-      if (status) terminal.setProgramStatus({ state: 'blocked', app: 'ph', ...status });
+      if (status) terminal.setProgramStatus({ state: 'blocked', app: 'pc', ...status });
       ui.start();
     });
   } finally {

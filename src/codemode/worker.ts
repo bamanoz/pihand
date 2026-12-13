@@ -1,11 +1,11 @@
 import { scrubAttachedIpc } from '../ipc-environment.js';
-if (!process.connected) throw new Error('pihand worker requires an attached channel');
+if (!process.connected) throw new Error('pilcrow worker requires an attached channel');
 const queued: unknown[] = [];
 const buffer = (message: unknown) => { if (queued.length < 64) queued.push(message); else process.exit(1); };
 process.on('message', buffer);
 await scrubAttachedIpc();
 const send = process.send?.bind(process);
-if (!send) throw new Error('pihand worker requires IPC');
+if (!send) throw new Error('pilcrow worker requires IPC');
 if (process.argv[2] !== 'python') process.on('disconnect', () => process.exit());
 
 if (process.argv[2] === 'python') {
@@ -24,6 +24,6 @@ if (process.argv[2] === 'python') {
     process.on('unhandledRejection', intercept);
     return () => { process.off('unhandledRejection', intercept); };
   });
-} else { throw new Error('Unknown pihand worker'); }
+} else { throw new Error('Unknown pilcrow worker'); }
 process.off('message', buffer);
 for (const message of queued) Reflect.apply(process.emit, process, ['message', message]);

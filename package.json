@@ -1,16 +1,16 @@
 {
-  "name": "pihand",
-  "version": "0.3.0",
+  "name": "@bamanoz/pilcrow",
+  "version": "0.4.0",
   "private": false,
   "license": "MIT",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
     "access": "public"
   },
-  "description": "A small Freehand-style profile for Pi",
+  "description": "Pilcrow: a Pi profile with editable conversations",
   "type": "module",
   "bin": {
-    "ph": "dist/bin/pihand.js"
+    "pc": "dist/bin/pilcrow.js"
   },
   "files": [
     "dist/bin",
@@ -44,5 +44,9 @@
     "@types/node": "22.20.8",
     "focused-spec": "0.11.0",
     "typescript": "5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bamanoz/pilcrow.git"
   }
 }

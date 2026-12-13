@@ -4,7 +4,7 @@ import { ipcKeys, isIpcKey } from '../ipc-environment.js';
 import type { Diagnostics } from '../diagnostics.js';
 
 const metadata = ['PI_SESSION_ID', 'PI_SESSION_FILE', 'PI_PROVIDER', 'PI_MODEL', 'PI_REASONING_LEVEL'];
-const scoped = [...metadata, mcpPort, mcpToken, 'PIHAND_CONTEXT_FILE'];
+const scoped = [...metadata, mcpPort, mcpToken, 'PILCROW_CONTEXT_FILE', 'PIHAND_CONTEXT_FILE'];
 const scopedKey = (key: string) => scoped.some(name => name === (process.platform === 'win32' ? key.toUpperCase() : key));
 
 export class RetainedBash {
@@ -33,8 +33,8 @@ export class RetainedBash {
             ));
             const shell = new Shell({ sessionEnv });
             // Native Shell merges its baseline with the OS environment. Strip
-            // transport keys in the shell itself before it runs any caller code.
-            const ready = await shell.run({ command: 'unset ' + ipcKeys.join(' '), cwd: options.cwd, signal, timeoutMs: 1000 });
+            // launch-only transport and invocation-local keys in the shell itself before it runs any caller code.
+            const ready = await shell.run({ command: 'unset ' + [...ipcKeys, 'PILCROW_CONTEXT_FILE', 'PIHAND_CONTEXT_FILE', mcpPort, mcpToken].join(' '), cwd: options.cwd, signal, timeoutMs: 1000 });
             signal.throwIfAborted();
             if (ready.exitCode !== 0 || ready.timedOut || ready.cancelled) throw new Error('Cannot initialize the retained Bash environment');
             this.#shell = shell;
@@ -47,7 +47,7 @@ export class RetainedBash {
         const env: Record<string, string> = {};
         for (const key of metadata) if (options.env?.[key] !== undefined) env[key] = options.env[key]!;
         for (const key of [mcpPort, mcpToken]) if (options.mcpEnv?.[key] !== undefined) env[key] = options.mcpEnv[key]!;
-        if (options.contextPath) env.PIHAND_CONTEXT_FILE = options.contextPath;
+        if (options.contextPath) env.PILCROW_CONTEXT_FILE = env.PIHAND_CONTEXT_FILE = options.contextPath;
         let outputError: unknown;
         const result = await this.#shell.run({ command: options.command, cwd: options.cwd, env,
           timeoutMs: options.timeoutMs, signal }, (error, text) => {

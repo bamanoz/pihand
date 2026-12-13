@@ -71,7 +71,7 @@ export function sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui,
         extensionFactories: [
           { name: 'tool-search', builtin: true, factory: createToolSearchExtension(), replaceable: true },
           { name: 'mcp', builtin: true, factory: createMcpExtension(), replaceable: true },
-          { name: 'pihand', hidden: true, factory: pi => profileExtension(pi, {
+          { name: 'pilcrow', hidden: true, factory: pi => profileExtension(pi, {
             transcript: tx, interactive: mode === 'tui', supervisor, restart,
           }) },
         ],

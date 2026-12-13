@@ -32,7 +32,7 @@ async function terminal(f: Fixture, args: string[], actions: [string, string][])
   const module = import.meta.resolve('@oh-my-pi/pi-natives');
   const application = f.executable === 'bun' ? bun.stdout.trim() : f.executable;
   const proc = spawn(bun.stdout.trim(), ['--no-env-file', driver, module, JSON.stringify({ application, args: [...f.args,...args], actions })],
-    { cwd: f.cwd, env: { ...f.env, PIHAND_DIAGNOSTICS: '1' }, stdio: ['ignore','pipe','pipe'], timeout: 24000 });
+    { cwd: f.cwd, env: { ...f.env, PILCROW_DIAGNOSTICS: '1' }, stdio: ['ignore','pipe','pipe'], timeout: 24000 });
   let out = '', err = '';
   proc.stdout!.on('data', x => { out += x; });
   proc.stderr!.on('data', x => { err += x; });
@@ -60,7 +60,7 @@ test('PH-29 Windows TTY alone starts one restart supervisor', async t => {
   for (const flags of [['--help'], ['--version'], ['mcp', '--help'], ['--mode', 'rpc'], ['--print', '--', 'print'], ['--mode','json','--','json']]) {
     if (flags.includes('--print') || flags.includes('json')) f.script(text('HEADLESS'));
     const args = flags[0] === 'mcp' || flags.length === 1 ? flags : [...launch(f), ...flags];
-    const run = await f.command(args, { env: { PIHAND_DIAGNOSTICS: '1' }, timeout: 5000 });
+    const run = await f.command(args, { env: { PILCROW_DIAGNOSTICS: '1' }, timeout: 5000 });
     assert.equal(run.code, 0, run.stderr);
     assert.doesNotMatch(run.stderr + run.stdout, /supervisor\.run/);
   }

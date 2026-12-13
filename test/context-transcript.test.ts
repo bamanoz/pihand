@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
@@ -9,14 +9,14 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { bunRpcEnvironment, fixture, text, toolCall, providerError } from './fixture-provider.js';
 
-const ph = process.env.PIHAND_BIN ?? fileURLToPath(new URL('../bin/pihand.js', import.meta.url));
+const pc = process.env.PILCROW_BIN ?? fileURLToPath(new URL('../bin/pilcrow.js', import.meta.url));
 const stock = fileURLToPath(new URL('../../node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js', import.meta.url));
 const modify = 'const fs=await import("node:fs/promises"); const obj=JSON.parse(await fs.readFile(p,"utf8")); obj.messages=[{role:"user",content:[{type:"text",text:"REWRITTEN_PREFIX"}]}]; await fs.writeFile(p,JSON.stringify(obj));';
-const bash = 'node --input-type=module -e ' + JSON.stringify('const p=process.env.PIHAND_CONTEXT_FILE; '+modify);
+const bash = 'node --input-type=module -e ' + JSON.stringify('const p=process.env.PILCROW_CONTEXT_FILE; '+modify);
 const js = 'const p=await context_path(); '+modify;
-const conflictNotice = '[pihand transcript] Conflicting edits in one tool batch; no edit was accepted. If you retry, use one editing invocation.';
-const rollbackNotice = '[pihand transcript] The provider rejected the edited history. The last accepted context was restored.';
-const noticePrefix = '[pihand transcript]';
+const conflictNotice = '[pilcrow transcript] Conflicting edits in one tool batch; no edit was accepted. If you retry, use one editing invocation.';
+const rollbackNotice = '[pilcrow transcript] The provider rejected the edited history. The last accepted context was restored.';
+const noticePrefix = '[pilcrow transcript]';
 
 const py = "import json\nfrom pathlib import Path\np=Path(await context_path())\nx=json.loads(p.read_text())\nx[\"messages\"]=[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"REWRITTEN_PREFIX\"}]}]\np.write_text(json.dumps(x))";
 // Allow the real asynchronous fixture server to run while the CLI exchanges requests.
@@ -36,7 +36,7 @@ test('PH-25 gives both Codemode languages the same writable transcript and stock
  [toolCall('probe-call','codemode',{language:'py',code:py}),['--exclude-tools','bash']],
 ] as const) {
   const f=await fixture(t); f.script(call,text('ACCEPTED'),text('STOCK_REPLY'));
-  await cli(f,ph,['--mode','json',...flags,'--','OLD_PREFIX']);
+  await cli(f,pc,['--mode','json',...flags,'--','OLD_PREFIX']);
   assert.equal(f.requests.length,2);
   assert.deepEqual(f.requests[1].messages.filter(message => message.role === 'tool').map(message => message.tool_call_id), ['probe-call']);
   assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pihand-transcript-')), []);
@@ -55,7 +55,7 @@ test('PH-25 restores the last accepted transcript after provider rejection', asy
   f.script(toolCall('probe-call', 'bash', {command: 'echo played >> '+counter+'; '+bash}),
     providerError('invalid_message', 'invalid_message: conversation history is invalid PRIVATE_PROVIDER_ERROR'),
     inspectNoticeExpiry(), text('RESTORED'), text('REOPENED'));
-  await cli(f, ph, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
+  await cli(f, pc, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
   assert.equal(f.requests.length, 4);
   assert.deepEqual(userText(f.requests[1]), ['REWRITTEN_PREFIX']);
   assert.deepEqual(userText(f.requests[2]), ['ORIGINAL_PREFIX']);
@@ -76,7 +76,7 @@ test('PH-25 restores the last accepted transcript after provider rejection', asy
 
 test('PH-25 shares the cell path with nested Bash and removes it before the next request', async t => {
   const f = await fixture(t);
-  const code = 'const file = await context_path(); const child = await sh(\'printf %s "$PIHAND_CONTEXT_FILE"\'); '
+  const code = 'const file = await context_path(); const child = await sh(\'printf %s "$PILCROW_CONTEXT_FILE"\'); '
     + 'if (String(child).trim() !== file) throw new Error("nested Bash received a different path"); '
     + 'const p = file; ' + modify;
   f.script(toolCall('nested', 'codemode', { language: 'js', code }), async request => {
@@ -85,7 +85,7 @@ test('PH-25 shares the cell path with nested Bash and removes it before the next
     assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pihand-transcript-')), []);
     return text('NESTED_ACCEPTED');
   });
-  await cli(f, ph, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
+  await cli(f, pc, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
 });
 
 test('PH-25 does not adopt a rewrite from a nonzero Bash invocation or a failed Eval cell', async t => {
@@ -100,7 +100,7 @@ test('PH-25 does not adopt a rewrite from a nonzero Bash invocation or a failed 
       assert.doesNotMatch(users, /REWRITTEN_PREFIX/);
       return text('PREVIOUS_BRANCH');
     });
-    await cli(f, ph, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
+    await cli(f, pc, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
     assert.doesNotMatch(await readFile(f.session, 'utf8'), /"text":"REWRITTEN_PREFIX"/);
     assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pihand-transcript-')), []);
   }
@@ -120,7 +120,7 @@ test('PH-25 rejects two independently edited files from a parallel native tool b
     assertNoticeAfterTools(request);
     return inspectNoticeExpiry();
   }, text('NO_CONFLICTING_EDIT'));
-  await cli(f, ph, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
+  await cli(f, pc, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
   assert.equal(f.requests.length, 3);
   assert.deepEqual(f.requests.map(transcriptNotices), [[], [conflictNotice], []]);
   assertExpiryInspection(f.requests[2]);
@@ -150,7 +150,7 @@ test('PH-25 replays transcript revisions into native overflow compaction', async
       assert.match(JSON.stringify(request.messages), /EDITED_NATIVE_SUMMARY/);
       return text('AFTER_NATIVE_OVERFLOW');
     }, text('STOCK_REOPENED_SUMMARY'));
-  await cli(f, ph, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
+  await cli(f, pc, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
   assert.ok((await f.entries()).some(entry => entry.type === 'compaction' && entry.summary.includes('EDITED_NATIVE_SUMMARY')));
   await cli(f, stock, ['-p', '--', 'STOCK_FOLLOWUP']);
   assert.match(JSON.stringify(f.requests.at(-1)?.messages), /EDITED_NATIVE_SUMMARY/);
@@ -165,13 +165,13 @@ function transcriptNotices(request: ProviderRequest): string[] {
 function assertNoticeAfterTools(request: ProviderRequest): void {
   const message = request.messages.at(-1);
   assert.equal(message?.role, 'user');
-  assert.ok(String(message?.content).startsWith('[pihand meter]'));
+  assert.ok(String(message?.content).startsWith('[pilcrow meter]'));
   assert.deepEqual(transcriptNotices({ ...request, messages: request.messages.slice(0, -1) }), []);
 }
 
 function inspectNoticeExpiry() {
   // Build the marker in the cell so its source in raw assistant entries doesn't contain the notice prefix.
-  return toolCall('inspect-expiry', 'codemode', { language: 'js', code: 'const fs=await import("node:fs/promises"); if ((await fs.readFile(await context_path(),"utf8")).includes("[pihand " + "transcript]")) throw new Error("Notice leaked into editable history"); print("NO_NOTICE_IN_FILE");' });
+  return toolCall('inspect-expiry', 'codemode', { language: 'js', code: 'const fs=await import("node:fs/promises"); if ((await fs.readFile(await context_path(),"utf8")).includes("[pilcrow " + "transcript]")) throw new Error("Notice leaked into editable history"); print("NO_NOTICE_IN_FILE");' });
 }
 
 function assertExpiryInspection(request: ProviderRequest): void {
@@ -182,7 +182,7 @@ function assertExpiryInspection(request: ProviderRequest): void {
 function userText(request: ProviderRequest): string[] {
   return request.messages.filter(message => message.role === 'user').map(message =>
     typeof message.content === 'string' ? message.content : message.content?.map(part => part.text).join('') ?? '')
-    .filter(value => !value.startsWith('[pihand meter]'));
+    .filter(value => !value.startsWith('[pilcrow meter]'));
 }
 
 const rewriteCode = `const fs = await import('node:fs/promises');
@@ -203,7 +203,7 @@ test('PH-25 adopts a complete Bash transcript rewrite and stock Pi resumes it', 
   const seed = await f.run('FIRST', onlyBash);
   assert.equal(seed.code, 0, seed.stderr);
   const before = await readFile(f.session, 'utf8');
-  const edit = toolCall('rewrite', 'bash', { command:'node --input-type=module -e ' + "'" + ('const p=process.env.PIHAND_CONTEXT_FILE; '+rewriteCode).replaceAll("'", "'\"'\"'") + "'" });
+  const edit = toolCall('rewrite', 'bash', { command:'node --input-type=module -e ' + "'" + ('const p=process.env.PILCROW_CONTEXT_FILE; '+rewriteCode).replaceAll("'", "'\"'\"'") + "'" });
   const current = toolCall('current', 'bash', {command:'printf CURRENT_RESULT'});
   f.script({delta:{tool_calls:[...edit.delta.tool_calls!, ...current.delta.tool_calls!.map(call => ({...call,index:1}))]}}, text('COMMITTED'));
   const run = await f.run('SECOND', onlyBash);
@@ -240,7 +240,7 @@ test('PH-25 explains transcript access in the system prompt for the active route
   ] as const) {
     const f = await fixture(t, {settings:only ? {codemode:{mode:'only'}} : {}});
     if (code) f.script(toolCall('inspect', 'codemode', {language:'js', code:`const fs = await import('node:fs/promises'); const p = await context_path();
-      const draft = await fs.readFile(p,'utf8'); if (/pihand meter|context_path|pihand-transcript-|Preserve the task/.test(draft)) throw Error('leaked host state');
+      const draft = await fs.readFile(p,'utf8'); if (/pilcrow meter|context_path|pihand-transcript-|Preserve the task/.test(draft)) throw Error('leaked host state');
       const item = JSON.parse(draft); item.messages = [{role:'user', content:[{type:'text',text:'PROMPT_EDITED'}]}]; await fs.writeFile(p,JSON.stringify(item));`}));
     f.script(text('PROMPT_OK'));
     assert.equal((await f.run('PROMPT_INPUT',args)).code,0);
@@ -251,17 +251,17 @@ test('PH-25 explains transcript access in the system prompt for the active route
     }
     for (const request of f.requests) {
       const system = request.messages.filter(m=>m.role==='system'||m.role==='developer').map(m=>String(m.content)).join(' ');
-      assert.equal(system.includes('Bash: $PIHAND_CONTEXT_FILE'),bash);
+      assert.equal(system.includes('Bash: $PILCROW_CONTEXT_FILE'),bash);
       assert.equal(system.includes('await context_path()'),code);
       assert.equal(system.includes('Nested sh() shares'),nested);
       assert.equal(system.includes('take effect automatically'),bash||code);
       assert.equal(system.includes('Preserve the task, constraints, key decisions, evidence, and next steps'), bash || code);
-      assert.match(system, /Use the \[pihand meter\] to track context use/);
+      assert.match(system, /Use the \[pilcrow meter\] to track context use/);
       assert.match(system, /When done, reply without a tool call: report the result and where to find any artifacts\./);
       assert.doesNotMatch(system, /Before your first tool call/);
-      assert.equal(request.messages.filter(m => m.role === 'user' && String(m.content).startsWith('[pihand meter]')).length, 1);
+      assert.equal(request.messages.filter(m => m.role === 'user' && String(m.content).startsWith('[pilcrow meter]')).length, 1);
       assert.doesNotMatch(system,/context_memory|pihand-transcript-/);
-      const authored = system.match(/You are pihand\.[\s\S]*?where to find any artifacts\./)?.[0];
+      const authored = system.match(/You are Pilcrow\.[\s\S]*?where to find any artifacts\./)?.[0];
       assert.ok(authored && authored.trim().split(/\s+/).length <= 200, system);
     }
   }
@@ -304,7 +304,7 @@ test('PH-25 reports correlated content-free transcript outcomes', async t => {
   f.script(toolCall('diag-pass','bash',{command:bash}),text('OK'),
     toolCall('diag-invalid','codemode',{language:'js',code:'await (await import("node:fs/promises")).writeFile(await context_path(),"broken");'}),text('OK'),
     toolCall('diag-rollback','bash',{command:bash}),providerError('invalid_message','invalid_message: conversation history is invalid'),text('OK'));
-  const run=await f.run(['PRIVATE_DIALOGUE','FURTHER_PRIVATE_DIALOGUE','LAST_PRIVATE_DIALOGUE'],[],{env:{PIHAND_DIAGNOSTICS:'1'}});
+  const run=await f.run(['PRIVATE_DIALOGUE','FURTHER_PRIVATE_DIALOGUE','LAST_PRIVATE_DIALOGUE'],[],{env:{PILCROW_DIAGNOSTICS:'1'}});
   assert.equal(run.code,0,run.stderr);
   assert.doesNotMatch(run.stderr,/PRIVATE_DIALOGUE|context history|REWRITTEN_PREFIX|pihand-transcript-|diag-pass|diag-invalid|diag-rollback/);
   const records=run.stderr.trim().split('\n').map(line=>JSON.parse(line)).filter(r=>r.operation==='context.edit');
@@ -316,12 +316,12 @@ test('PH-25 reports correlated content-free transcript outcomes', async t => {
     assert.deepEqual(records.filter(r=>r.run_id===run_id&&r.operation_id===operation_id).map(r=>r.signal),['span','metric','metric','log']);
   }
   f.script(toolCall('off','bash',{command:bash}),text('OK'));
-  const off=await f.run('DISABLED_DIAGNOSTICS',[],{env:{PIHAND_DIAGNOSTICS:'0'}});
+  const off=await f.run('DISABLED_DIAGNOSTICS',[],{env:{PILCROW_DIAGNOSTICS:'0'}});
   assert.equal(off.code,0,off.stderr);
   assert.doesNotMatch(off.stderr,/context\.edit/);
 });
 
-async function rpcFor(f: Awaited<ReturnType<typeof fixture>>, launcher = process.env.PIHAND_BIN ?? ph) {
+async function rpcFor(f: Awaited<ReturnType<typeof fixture>>, launcher = process.env.PILCROW_BIN ?? pc) {
   return new RpcClient({cliPath: launcher, cwd:f.cwd, env:await bunRpcEnvironment(f, launcher),
     args:[...f.modelArgs,'--session-dir',f.sessionDir,'--session',f.session]});
 }
@@ -348,7 +348,7 @@ test('PH-25 RPC abort removes an abandoned edit and replacement sessions remain 
   const rpc = await rpcFor(f);
   t.after(() => rpc.stop());
   await rpc.start();
-  const shell = await rpc.bash('printf "%s" "${PIHAND_CONTEXT_FILE-unset}"');
+  const shell = await rpc.bash('printf "%s" "${PILCROW_CONTEXT_FILE-unset}"');
   assert.equal(shell.output.trim(), 'unset');
   const marker = join(f.root,'cancel-ready');
   f.script(toolCall('cancel-edit','codemode',{language:'js',code:js+'; await fs.writeFile('+JSON.stringify(marker)+', "ready"); await new Promise(resolve => setTimeout(resolve,30000));'}));
@@ -372,7 +372,7 @@ test('PH-25 RPC abort removes an abandoned edit and replacement sessions remain 
   assert.deepEqual(userText(f.requests.at(-1)!),['REWRITTEN_PREFIX']);
   assert.match(JSON.stringify((await rpc.getMessages()).filter(m=>m.role==='user')), /REWRITTEN_PREFIX/);
   assert.deepEqual(f.requests.flatMap(transcriptNotices), []);
-  assert.equal((await rpc.bash('printf "%s" "${PIHAND_CONTEXT_FILE-unset}"')).output.trim(), 'unset');
+  assert.equal((await rpc.bash('printf "%s" "${PILCROW_CONTEXT_FILE-unset}"')).output.trim(), 'unset');
   assert.equal(await readFile(f.session,'utf8'),prior);
 });
 
@@ -439,7 +439,7 @@ after 80
 send -- "\003"
 expect { eof {} timeout {exit 128} }
 exit [lindex [wait] 3]`;
-  const child = spawn('expect',['-f','-','--','bun',ph,...f.modelArgs,'--session',f.session,'--','TEST_KEYBINDING'],{
+  const child = spawn('expect',['-f','-','--','bun',pc,...f.modelArgs,'--session',f.session,'--','TEST_KEYBINDING'],{
     cwd:f.cwd,env:f.env,stdio:['pipe','pipe','pipe'],timeout:18000,killSignal:'SIGKILL',
   });
   let out='';
@@ -467,4 +467,32 @@ test('PH-25 feeds the edited branch to native threshold compaction', async t => 
   assert.equal(run.code,0,run.stderr);
   assert.ok(run.events.some(e=>e.type==='compaction_start' && e.reason==='threshold'), JSON.stringify(run.events.filter(e=>e.type==='tool_execution_end' || e.type==='compaction_end')));
   assert.ok((await f.entries()).some(e=>e.type==='compaction' && e.summary.includes('NATIVE_THRESHOLD_SUMMARY')));
+});
+
+
+test('PH-25 scopes both Bash context variable names to the same eligible invocation', async t => {
+  const f = await fixture(t, { env: { PILCROW_CONTEXT_FILE: 'fake-new', PIHAND_CONTEXT_FILE: 'fake-old' } });
+  f.script(toolCall('names', 'bash', { command: 'test -f "$PILCROW_CONTEXT_FILE" && test "$PILCROW_CONTEXT_FILE" = "$PIHAND_CONTEXT_FILE" && printf SAME_LEASE' }), request => {
+    assert.match(String(request.messages.find(m => m.tool_call_id === 'names')?.content), /SAME_LEASE/);
+    return text('READY');
+  });
+  const run = await f.run('Check context compatibility');
+  assert.equal(run.code, 0, run.stderr);
+  const rpc = await rpcFor(f);
+  t.after(() => rpc.stop());
+  await rpc.start();
+  assert.equal((await rpc.bash('printf "%s:%s" "${PILCROW_CONTEXT_FILE-unset}" "${PIHAND_CONTEXT_FILE-unset}"')).output.trim(), 'unset:unset');
+  await rpc.stop();
+  // Run the native shell under Bun; Node is only the test driver.
+  const shellModule = new URL('../src/bash/retained-shell.js', import.meta.url).href;
+  const diagnosticsModule = new URL('../src/diagnostics.js', import.meta.url).href;
+  const command = 'printf "%s:%s" "${PILCROW_CONTEXT_FILE-unset}" "${PIHAND_CONTEXT_FILE-unset}"';
+  const probe = spawnSync('bun', ['--no-env-file', '-e',     'import { RetainedBash } from ' + JSON.stringify(shellModule) + ';' +
+    'import { createDiagnostics } from ' + JSON.stringify(diagnosticsModule) + ';' +
+    'const shell = new RetainedBash(createDiagnostics(false));' +
+    'try {const result = await shell.run({ command:' + JSON.stringify(command) + ', cwd: process.cwd(), signal: new AbortController().signal,' +
+    'onData: data => process.stdout.write(data), onStart() {} }); process.exitCode = result.exitCode ?? 1;} finally {await shell.close();}'],
+  { cwd: f.cwd, env: f.env, encoding: 'utf8', timeout: 4000 });
+  assert.equal(probe.status, 0, probe.stderr);
+  assert.equal(probe.stdout, 'unset:unset');
 });

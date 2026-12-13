@@ -1,7 +1,7 @@
 import { InteractiveMode, type Theme } from '@earendil-works/pi-coding-agent';
 
 import { packageVersion } from './version.js';
-const mark = ['▄▄  █', '█▄▀ █▀█', '█   ▀'];
+const mark = [' ███████████', '██████  ██', ' █████  ██', '    ▒▒  ██', '    ▒▒  ██'];
 const darkAmber = { kind: 'rgb', r: 230, g: 162, b: 60 } as const;
 const lightAmber = { kind: 'rgb', r: 138, g: 82, b: 0 } as const;
 const sgr = /\x1b\[[\d;]*m/g;
@@ -13,12 +13,12 @@ function brand(text: string, theme: Theme, version: string): string {
   if (newline < 0) return text;
   const firstLine = text.slice(0, newline).replace(sgr, '');
   const rest = text.slice(newline + 1);
-  const label = 'pihand ' + theme.fg('dim', 'v' + version);
+  const label = 'Pilcrow ' + theme.fg('dim', 'v' + version);
   if (firstLine.startsWith('Pi v')) return label + '\n' + rest;
   if (!firstLine.startsWith('▀▀█') || !logoPrefix.test(rest)) return text;
   const amber = theme.appearance === 'light' ? lightAmber : darkAmber;
-  const [top, middle, bottom] = mark.map(line => theme.style(line, { fg: amber }));
-  return [top, middle + '  ' + label, bottom, '', rest.replace(logoPrefix, '')].join('\n');
+  const rows = mark.map((line, index) => theme.style(line.padEnd(12), { fg: amber }) + (index === 1 ? '  ' + label : ''));
+  return [...rows, '', rest.replace(logoPrefix, '')].join('\n');
 }
 
 type NativeHeader = { build?: () => string; onLogoClick?: (...args: number[]) => void };

@@ -2,7 +2,12 @@
 import { createDiagnostics } from '../src/diagnostics.js';
 import { packageVersion } from '../src/startup/version.js';
 
-if (!process.versions.bun) { console.error('ph: Bun is required (>=1.4.4).'); process.exit(1); }
+if (!process.versions.bun) { console.error('pc: Bun is required (>=1.4.4).'); process.exit(1); }
+// Model Bash receives these only from the active transcript lease, never from the launcher.
+for (const key of Object.keys(process.env)) {
+  const name = process.platform === 'win32' ? key.toUpperCase() : key;
+  if (name === 'PILCROW_CONTEXT_FILE' || name === 'PIHAND_CONTEXT_FILE') delete process.env[key];
+}
 const args = process.argv.slice(2);
 const attached = process.platform === 'win32' && process.connected
   ? await (await import('../src/startup/supervisor.js')).attachSupervisor(args) : undefined;
@@ -20,7 +25,7 @@ if (args.length === 1 && (args[0] === '--version' || args[0] === '-v')) {
     finish('success');
   } catch {
     finish('error', 'invalid_manifest');
-    console.error('ph: Cannot read a valid pihand package version. Reinstall pihand.');
+    console.error('pc: Cannot read a valid Pilcrow package version. Reinstall @bamanoz/pilcrow.');
     process.exitCode = 1;
   }
 } else {
@@ -41,7 +46,7 @@ async function runPi() {
   const command = commandArgs[0];
   const subcommands = new Set(['auth', 'install', 'remove', 'uninstall', 'list', 'config', 'update', 'mcp']);
   function fail(message: string): never {
-    console.error(`ph: ${message}`);
+    console.error(`pc: ${message}`);
     process.exit(1);
   }
 
@@ -52,7 +57,7 @@ async function runPi() {
       targets.includes('--extension') || (positional && positional !== 'pi' && positional !== 'self');
     if (targets.includes('--self') || targets.includes('--all') ||
         (!packageTarget && !targets.includes('--help') && !targets.includes('-h'))) {
-      fail('The bundled Pi cannot update itself. Use ph update --extensions or reinstall pihand.');
+      fail('The bundled Pi cannot update itself. Use pc update --extensions or reinstall @bamanoz/pilcrow.');
     }
     // Pi treats a positional self alias with --extensions as an update of both.
     if ((positional === 'self' || positional === 'pi') && !targets.includes('--extension')) {
@@ -69,9 +74,9 @@ async function runPi() {
     working = !parsed.help && !parsed.version && parsed.listModels === undefined && !parsed.export;
     if (parsed.noTools || parsed.noBuiltinTools || parsed.noExtensions ||
         parsed.noMcp || parsed.systemPrompt !== undefined || parsed.appendSystemPrompt?.length || parsed.promptTemplates?.length) {
-      fail('Tool, prompt, and resource overrides are not supported by the pihand profile.');
+      fail('Tool, prompt, and resource overrides are not supported by the Pilcrow profile.');
     }
-    if (parsed.extensions?.includes('builtin:codemode')) fail('pihand supplies its own codemode replacement; builtin:codemode is not supported.');
+    if (parsed.extensions?.includes('builtin:codemode')) fail('Pilcrow supplies its own codemode replacement; builtin:codemode is not supported.');
     if (working) {
       const [major, minor, patch] = process.versions.bun!.split('.').map(Number);
       if (major < 1 || (major === 1 && (minor < 4 || (minor === 4 && patch < 4)))) fail('Bun >=1.4.4 is required.');
@@ -86,7 +91,7 @@ async function runPi() {
         return;
       }
       try { await import('@oh-my-pi/pi-natives'); }
-      catch { fail('Cannot load the OMP native addon. Reinstall pihand with optional dependencies on a supported platform.'); }
+      catch { fail('Cannot load the OMP native addon. Reinstall @bamanoz/pilcrow with optional dependencies on a supported platform.'); }
     }
     args.splice(separator === -1 ? args.length : separator, 0, '--no-prompt-templates');
   }
@@ -100,7 +105,7 @@ async function runPi() {
     if (working) {
       const result = await (await import('../src/startup/run.js')).runWorkingSession(args, attached);
       if (result !== undefined) process.exitCode = result;
-    } else await main(args, { extensionFactories: [{ name: 'pihand', factory: profileExtension, hidden: true }] });
+    } else await main(args, { extensionFactories: [{ name: 'pilcrow', factory: profileExtension, hidden: true }] });
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
   } finally {

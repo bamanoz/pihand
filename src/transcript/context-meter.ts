@@ -60,7 +60,7 @@ export function installContext(pi: ExtensionAPI, diagnostics: Diagnostics, reque
     const usage = sessionUsage(ctx.sessionManager.getEntries());
     const context = ctx.getContextUsage();
     const elapsed = startedAt === undefined ? 0 : Math.floor(performance.now() - startedAt);
-    const meter = `[pihand meter] completed_turns=${turns} context_tokens=${context?.tokens ?? 'unknown'}/${context?.contextWindow ?? 'unknown'}` +
+    const meter = `[pilcrow meter] completed_turns=${turns} context_tokens=${context?.tokens ?? 'unknown'}/${context?.contextWindow ?? 'unknown'}` +
       ` input_tokens=${usage.input} output_tokens=${usage.output} cache_read_tokens=${usage.cacheRead} cache_write_tokens=${usage.cacheWrite}` +
       ` cost_usd=${usage.cost} elapsed_ms=${elapsed}`;
     // The request transform never persists its result. Place the meter after the complete tool batch.

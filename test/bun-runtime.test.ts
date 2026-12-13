@@ -23,7 +23,7 @@ test('PH-27 in-process Bash strips launch IPC environment', { skip: process.plat
   f.script(bash('direct', inspect + '; export RETAINED_CANARY=mutated'),
     evalCell('nested', 'print(await sh(' + JSON.stringify(inspect) + '))'),
     bash('slow', 'sleep 2', 0.1), bash('fresh', inspect), text('DONE'));
-  const run = await f.run('Check exact launch metadata removal.', [], { env: { PIHAND_DIAGNOSTICS: '1' } });
+  const run = await f.run('Check exact launch metadata removal.', [], { env: { PILCROW_DIAGNOSTICS: '1' } });
   assert.equal(run.code, 0, run.stderr);
   assert.equal(result(run, 'direct'), 'unset|unset|legitimate\nCHILD_OK\nNEXT');
   assert.match(result(run, 'nested')!, /unset\|unset\|mutated\nCHILD_OK\nNEXT/);
@@ -58,15 +58,15 @@ test('PH-28 the Bun build exposes the installed CLI without Node on PATH', { ski
   const bun = spawnSync('bun', ['-e', 'console.log(process.execPath)'], { encoding: 'utf8' });
   assert.equal(bun.status, 0, bun.stderr);
   await symlink(bun.stdout.trim(), join(bin, 'bun'));
-  await writeFile(join(f.cwd, '.env'), 'PIHAND_BUN_TEST_DOTENV=must-not-load\n');
+  await writeFile(join(f.cwd, '.env'), 'PILCROW_BUN_TEST_DOTENV=must-not-load\n');
   const opts = { env: { PATH: bin } };
   const help = await f.command(['--help'], opts);
   assert.equal(help.code, 0, help.stderr);
-  assert.match(help.stdout, /^ph - pihand/m);
+  assert.match(help.stdout, /^pc - Pilcrow/m);
   const mcp = await f.command(['mcp', '--help'], opts);
   assert.equal(mcp.code, 0, mcp.stderr);
-  assert.match(mcp.stdout, /ph mcp tools/);
-  f.script(bash('bash', 'printf "%s" "${PIHAND_BUN_TEST_DOTENV-clean}"; value=42'),
+  assert.match(mcp.stdout, /pc mcp tools/);
+  f.script(bash('bash', 'printf "%s" "${PILCROW_BUN_TEST_DOTENV-clean}"; value=42'),
     evalCell('eval', 'print(await sh(' + JSON.stringify('printf "%s" "$value"') + '))'), text('DONE'));
   const run = await f.run('Check the restricted PATH.', [], opts);
   assert.equal(run.code, 0, run.stderr);

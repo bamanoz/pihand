@@ -25,7 +25,7 @@ const reasons = new Set([
 ]);
 const outcomes = new Set(['success', 'denied', 'error', 'aborted']);
 
-export function createDiagnostics(enabled = process.env.PIHAND_DIAGNOSTICS === '1', run_id: string = randomUUID()): Diagnostics {
+export function createDiagnostics(enabled = (process.env.PILCROW_DIAGNOSTICS ?? process.env.PIHAND_DIAGNOSTICS) === '1', run_id: string = randomUUID()): Diagnostics {
   if (!enabled) return { start: () => noop };
   return {
     start(operation, language, profile) {

@@ -12,7 +12,7 @@ const maxReadingBodies = 16;
 const shutdownStepMs = 250;
 const discovery = [
   'async def api(name=None):',
-  '    return await _omp_asyncio.to_thread(_bridge_call, "__pihand_api__", {} if name is None else {"name": name})',
+  '    return await _omp_asyncio.to_thread(_bridge_call, "__pilcrow_api__", {} if name is None else {"name": name})',
 ].join('\n');
 
 // The OMP prelude speaks HTTP; only this worker listens. The Pi host remains
@@ -173,7 +173,7 @@ export function startPythonWorker(send: (message: PythonOutbound) => void) {
           const value = await PythonKernel.start({ cwd, settings, signal, deadlineMs });
           kernel = { cwd, sessionId, value };
           signal.throwIfAborted();
-          const init = await value.execute(discovery + (contextEnabled ? '\nasync def context_path():\n    return await _omp_asyncio.to_thread(_bridge_call, "__pihand_context_path__", {})' : ''), { cwd, signal, silent: true });
+          const init = await value.execute(discovery + (contextEnabled ? '\nasync def context_path():\n    return await _omp_asyncio.to_thread(_bridge_call, "__pilcrow_context_path__", {})' : ''), { cwd, signal, silent: true });
           signal.throwIfAborted();
           if (init.status !== 'ok') { await disposeKernel(); throw new Error('Python Eval discovery setup failed'); }
         }
@@ -183,7 +183,7 @@ export function startPythonWorker(send: (message: PythonOutbound) => void) {
         const executing = kernel.value;
         let outputSize = 0;
         const result = await executing.execute(code, {
-          id: cellId, cwd, env, signal, filename: join(cwd, 'pihand-cell-' + encodeURIComponent(runId) + '.py'),
+          id: cellId, cwd, env, signal, filename: join(cwd, 'pilcrow-cell-' + encodeURIComponent(runId) + '.py'),
           onChunk(chunk) {
             // Node enforces the result cap. Include one excess character to mark omission, but never flood IPC.
             if (signal.aborted || outputSize > 50 * 1024) return;

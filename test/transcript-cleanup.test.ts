@@ -10,7 +10,7 @@ import { fixture, text, toolCall } from './fixture-provider.js';
 
 const supported = ['darwin', 'linux'].includes(process.platform);
 const cleanPlatform = { skip: !supported && 'requires verifiable process scope' };
-const cli = process.env.PIHAND_BIN ?? fileURLToPath(new URL('../bin/pihand.js', import.meta.url));
+const cli = process.env.PILCROW_BIN ?? fileURLToPath(new URL('../bin/pilcrow.js', import.meta.url));
 const ownerModule = new URL('../src/transcript/ownership.js', import.meta.url).href;
 const probe = async (path: string) => {
   for (let i = 0; i < 160; i++) {
@@ -27,7 +27,7 @@ test('PH-25 reaps a killed edit without touching a live session or native histor
   const run = (f: typeof killed, prompt: string, diagnostics = false) => {
     const child = spawn('bun', [cli, ...f.modelArgs, '--session-dir', f.sessionDir, '--session', f.session, '-p', '--', prompt], {
       cwd: f.cwd, env: { ...f.env, TMPDIR: temp, TMP: temp, TEMP: temp, no_proxy: 'localhost,127.0.0.1',
-        PIHAND_DIAGNOSTICS: diagnostics ? '1' : '0' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000, killSignal: 'SIGKILL',
+        PILCROW_DIAGNOSTICS: diagnostics ? '1' : '0' }, stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000, killSignal: 'SIGKILL',
     });
     const closed = once(child, 'close');
     t.after(async () => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); await closed; });

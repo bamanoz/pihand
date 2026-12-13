@@ -81,7 +81,7 @@ export class WorkerRuntime<In extends WorkerInbound | PythonInbound, Out extends
       };
       const done = (result: T) => { if (settle()) resolve(result); };
       const onFailure = () => fail(signal?.aborted ? cancelled : new ExecutionFailure('runtime_failure',
-        `Codemode ${this.kind} worker unavailable; check Bun and the installed pihand runtime.`));
+        `Codemode ${this.kind} worker unavailable; check Bun and the installed Pilcrow runtime.`));
       const send = (message: In) => {
         if (settled) return;
         try { child.send(message, error => { if (error) onFailure(); }); }

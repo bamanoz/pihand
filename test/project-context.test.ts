@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fixture, text } from './fixture-provider.js';
 
-const projectMarker = 'PIHAND_PROJECT_CONTEXT_MARKER';
-const profileMarker = 'PIHAND_PROFILE_CONTEXT_MARKER';
+const projectMarker = 'PILCROW_PROJECT_CONTEXT_MARKER';
+const profileMarker = 'PILCROW_PROFILE_CONTEXT_MARKER';
 
 test('PH-04 forwards Pi-discovered context by default and honors --no-context-files', async (t) => {
   const f = await fixture(t);
@@ -24,7 +24,7 @@ test('PH-04 forwards Pi-discovered context by default and honors --no-context-fi
     assert.deepEqual(request.tools?.map(tool => tool.function.name), ['bash', 'codemode']);
     const system = request.messages.filter(msg => msg.role === 'system' || msg.role === 'developer');
     const wire = JSON.stringify(system);
-    assert.match(wire, /You are pihand/);
+    assert.match(wire, /You are Pilcrow/);
     assert.doesNotMatch(wire, /You are a coding assistant running inside pi/);
     for (const marker of [projectMarker, profileMarker]) {
       assert.equal(wire.split(marker).length - 1, useContext ? 1 : 0, marker);

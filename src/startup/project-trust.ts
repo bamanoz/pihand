@@ -97,7 +97,7 @@ export class StartupProjectTrust {
     if (!context.hasUI) return false;
     const available = choices(cwd);
     const label = await context.ui.select(
-      `Trust project folder?\n${cwd}\n\nThis allows ph to load .pi settings and resources, install missing project packages, and execute project extensions.`,
+      `Trust project folder?\n${cwd}\n\nThis allows pc to load .pi settings and resources, install missing project packages, and execute project extensions.`,
       available.map(choice => choice.label), { blockedKind: 'permission' },
     );
     const selected = available.find(choice => choice.label === label);
