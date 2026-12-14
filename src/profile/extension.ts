@@ -1,7 +1,7 @@
 import { formatSkillsForPrompt, type ExtensionAPI, type ExtensionCommandContext } from '@earendil-works/pi-coding-agent';
 import { bashMcpHint } from '../bash/mcp.js';
 import { installContext } from '../transcript/context-meter.js';
-import { createDiagnostics, type Finish, type Outcome } from '../diagnostics.js';
+import { createDiagnostics, type Diagnostics, type Finish, type Outcome } from '../diagnostics.js';
 import { createEvalTool } from '../codemode/tool.js';
 import type { PythonInbound, PythonOutbound, WorkerInbound, WorkerOutbound } from '../codemode/protocol.js';
 import { WorkerRuntime } from '../codemode/worker-runtime.js';
@@ -14,17 +14,17 @@ const codemodePrompt = `Use codemode for retained JavaScript (js) or Python (py)
 const meterPrompt = 'Use the [pilcrow meter] to track context use, tokens, cost when known, and elapsed time.';
 const progressPrompt = "Before your first tool call, briefly say what you will do in the user's language. Give short updates on meaningful findings, changes of plan, or blockers. If work remains, include the update alongside a tool call.";
 
-export function profileExtension(pi: ExtensionAPI, { transcript, interactive = false, restart, supervisor }: {
+export function profileExtension(pi: ExtensionAPI, { transcript, interactive = false, restart, supervisor, diagnostics = createDiagnostics() }: {
+  diagnostics?: Diagnostics;
   supervisor?: import('../startup/supervisor.js').AttachedSupervisor;
   transcript?: TranscriptAccess; interactive?: boolean; restart?: (ctx: ExtensionCommandContext) => Promise<void>;
 } = {}): void {
   transcript?.install(pi);
   if (supervisor) pi.on('session_start', (_, ctx) => supervisor.onDisconnect(() => ctx.shutdown()));
   if (restart) pi.registerCommand('restart', { description: 'Restart pilcrow and reopen this saved session', handler: (_, ctx) => restart(ctx) });
-  const diagnostics = createDiagnostics();
   const evaluator = new WorkerRuntime<WorkerInbound, WorkerOutbound>('eval');
   const python = new WorkerRuntime<PythonInbound, PythonOutbound>('python', { message: { type: 'shutdown' }, graceMs: 2000 });
-  const closeBash = registerModelBash(pi, diagnostics, transcript);
+  const closeBash = registerModelBash(pi, diagnostics, transcript, interactive);
   const getMode = () => pi.getSettings().codemode?.mode === 'only' ? 'only' : 'on';
   let hiddenDirect = new Set<string>();
   pi.registerTool(createEvalTool(evaluator, python, diagnostics, ({ declared, callable, getExposure }) => {
@@ -32,7 +32,7 @@ export function profileExtension(pi: ExtensionAPI, { transcript, interactive = f
     hiddenDirect = new Set(getMode() === 'only' ? declared.filter(({ name }) =>
       getExposure(name) === 'direct' && callableNames.has(name)).map(({ name }) => name) : []);
     return { hiddenDeclarations: [...hiddenDirect] };
-  }, transcript));
+  }, transcript, interactive));
   let finishRun: Finish | undefined;
   let finishTurn: Finish | undefined;
   let runOutcome: Outcome = 'success';

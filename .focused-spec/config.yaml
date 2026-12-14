@@ -20,4 +20,5 @@ runners:
   node-test:
     module: ./.focused-spec/runners/node-test.mts
     documentation: ./.focused-spec/runners/node-test.md
-    timeoutMs: 180000
+    # The single aggregate Node runner includes real PTY and provider loopback tests.
+    timeoutMs: 480000

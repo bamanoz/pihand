@@ -17,6 +17,7 @@ import type { StartupProjectTrust } from './project-trust.js';
 import { startupPath } from './session-selection.js';
 import type { AttachedSupervisor } from './supervisor.js';
 import { startupUI } from './ui.js';
+import { terminalThemePolicy } from './pilcrow-theme.js';
 
 const isRegistrySource = /^(?:npm:|git:|github:|https?:|ssh:|builtin:)/;
 
@@ -35,7 +36,7 @@ function restartCommand(supervisor: AttachedSupervisor, parsed: Args, startupCwd
 
 // Pi calls this for initial startup and subsequent session replacements.
 // A fresh transcript coordinator and trust decision belong to each target.
-export function sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui, trust, supervisor, cleanupDiagnostics }: {
+export function sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui, trust, supervisor, cleanupDiagnostics, interactiveDiagnostics }: {
   cwd: string;
   agentDir: string;
   parsed: Args;
@@ -45,6 +46,7 @@ export function sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui,
   trust: StartupProjectTrust;
   supervisor?: AttachedSupervisor;
   cleanupDiagnostics: Diagnostics;
+  interactiveDiagnostics?: Diagnostics;
 }): CreateAgentSessionRuntimeFactory {
   const restart = supervisor && restartCommand(supervisor, parsed, cwd);
   const paths = (list: string[] | undefined) => list?.map(value => isRegistrySource.test(value.trim()) ? value : startupPath(cwd, value));
@@ -52,6 +54,8 @@ export function sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui,
     const context = target.projectTrustContext ?? (target.sessionStartEvent && mode === 'tui'
       ? startupUI(global, 'print', agentDir).trustContext(target.cwd) : ui.trustContext(target.cwd));
     const secured = trust.forDirectory(context);
+    const policy = mode === 'tui' ? terminalThemePolicy(secured.settingsManager, parsed.noThemes) : undefined;
+    const themeResolution = policy && !target.sessionStartEvent ? interactiveDiagnostics?.start('startup.theme') : undefined;
     const file = target.sessionManager.getSessionFile();
     if (file) reapAbandonedTranscripts(dirname(file), 'stage', cleanupDiagnostics);
     const tx = new TranscriptCoordinator(new TranscriptSession(target.sessionManager), createDiagnostics(), mode === 'tui');
@@ -65,6 +69,7 @@ export function sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui,
         additionalThemePaths: paths(parsed.themes),
         noSkills: parsed.noSkills,
         noThemes: parsed.noThemes,
+        themesOverride: policy?.themesOverride,
         noContextFiles: parsed.noContextFiles,
         noPromptTemplates: true,
         packageCommandOutput: 'capture',
@@ -72,11 +77,16 @@ export function sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui,
           { name: 'tool-search', builtin: true, factory: createToolSearchExtension(), replaceable: true },
           { name: 'mcp', builtin: true, factory: createMcpExtension(), replaceable: true },
           { name: 'pilcrow', hidden: true, factory: pi => profileExtension(pi, {
-            transcript: tx, interactive: mode === 'tui', supervisor, restart,
+            transcript: tx, interactive: mode === 'tui', supervisor, restart, diagnostics: interactiveDiagnostics,
           }) },
         ],
       },
     });
+    if (policy && themeResolution) {
+      const branch = policy.selection(parsed.useTheme);
+      themeResolution(branch === 'disabled' ? 'denied' : branch === 'unavailable' ? 'error' : 'success',
+        policy.failed ? 'runtime_failure' : undefined, branch);
+    }
     const { settingsManager, modelRuntime, resourceLoader } = services;
     configureNetwork(settingsManager);
     const diagnostics: AgentSessionRuntimeDiagnostic[] = [

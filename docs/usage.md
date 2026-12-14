@@ -35,6 +35,8 @@ Windows is not a qualified platform for 0.3.0. The experimental Windows interact
 
 ## Bash and Codemode
 
+In the bundled Pilcrow themes, model Bash shows `user@host:cwd$`, with the full working directory (`~` for home) and a decorative `$` for every account on a black or white terminal surface. Codemode shows read-only, numbered source. Output or errors appear without labels just below its contrasting status line, on the same background as the source. A block caret marks incoming command or source text only while arguments stream. Both tools put timing and the outcome after the output; Bash also shows a configured timeout. Use the usual **Ctrl+O** expansion for more output or source. Codemode keeps nested call details in the session; their separate activity view appears in native themes, not in the bundled pane.
+
 By default the model sees `bash` and `codemode`. These are model tools, not shell subcommands. The Codemode parameters are `{ language, code, title?, timeout? }` with `language` set to `js` or `py`. Pilcrow replaces Pi's stock QuickJS tool; it shares Pi's activation and presentation settings, not its script format, globals, or sandbox. `codemode.inlineBudget` is not used by Pilcrow.
 
 Set `codemode.mode` in the selected Pi profile's `settings.json` (normally `~/.pi/agent/settings.json`) or a trusted project's `.pi/settings.json`:
@@ -90,7 +92,7 @@ Extensions that require direct provider tool declarations, replace the system pr
 
 In print, JSON, and RPC modes, ordinary extension logs and writes to the JavaScript stdout stream go to stderr. Stdout carries the answer or the machine-readable output, including during plugin startup. This does not isolate extensions or redirect writes directly to the operating system's file descriptor.
 
-Package themes still work in the running chat. On Pi 1.10.0, the session picker and project trust prompt shown before the chat may use fallback colors. This does not change the saved theme, the selected session, or project trust.
+In the interactive chat, an unconfigured profile follows terminal appearance with the bundled `pilcrow-light/pilcrow-dark` pair. This default does not write a theme setting. The bundled themes use the Polished Gold startup mark, working indicator, editor border, bold Markdown accents, and bold orange default tool names. Other themes retain the native Pi header and working indicator. Use `/settings` → **Theme** to save a choice, or `--use-theme system` to opt out for one run and use Pi’s system theme. Both bundled variants can also be selected individually. Explicit CLI and saved themes keep their normal precedence; `--no-themes` disables the bundled default and discovery. Package themes still work in the running chat. On Pi 1.10.0, the session picker and project trust prompt shown before the chat may use fallback colors. This does not change the saved theme, the selected session, or project trust.
 
 ## Context and diagnostics
 
@@ -106,4 +108,4 @@ After `pc` exits, open the same native JSONL with stock Pi 1.10.0 and the same p
 
 The SDK-backed working-session launcher does not implicitly load Pi’s built-in llama.cpp provider or `/llama` on Pi 1.10.0. Explicit providers and extensions continue to work; standalone Pi and existing profile data are unchanged.
 
-Set `PILCROW_DIAGNOSTICS=1` for structured diagnostic events on stderr. `PIHAND_DIAGNOSTICS` still works when the new variable is unset. `extension.profile_check` records the effective `codemode_mode`, `codemode_active`, and `bash_direct`; `eval.run` records cell outcomes and timing, and `mcp.bash.dispatch` records Bash MCP call outcomes and timing without server names or payloads. Pilcrow does not export telemetry. This does not change what you choose to send to a configured model provider.
+Set `PILCROW_DIAGNOSTICS=1` for structured diagnostic events on stderr. `PIHAND_DIAGNOSTICS` still works when the new variable is unset. `extension.profile_check` records the effective `codemode_mode`, `codemode_active`, and `bash_direct`; `eval.run` records cell outcomes and timing, and `mcp.bash.dispatch` records Bash MCP call outcomes and timing without server names or payloads. In the interactive TUI, `tool.presentation` records the first renderer selection for each model Bash or Codemode row (bundled, native, or fallback) without including its contents. Pilcrow does not export telemetry. This does not change what you choose to send to a configured model provider.

@@ -185,7 +185,7 @@ quit
 });
 
 test('PH-18 finalizes live activity when Escape cancels the Eval', pty, async (t) => {
-  const f = await fixture(t, { settings: { quietStartup: true } });
+  const f = await fixture(t, { settings: { theme: 'dark', quietStartup: true } });
   const extension = await installTools(f);
   f.script(evalCell('call_cancel', 'await tool.wait_fixture({});'));
   const raw = await tui(f, extension, setup + String.raw`

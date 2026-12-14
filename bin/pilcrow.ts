@@ -41,7 +41,6 @@ async function runPi() {
   const { main, parseArgs, SettingsManager } = await import('@earendil-works/pi-coding-agent');
   const { profileExtension } = await import('../src/profile/extension.js');
   const { installCliCommandHints } = await import('../src/startup/command-hints.js');
-  const { installStartupBrand } = await import('../src/startup/brand.js');
 
   const command = commandArgs[0];
   const subcommands = new Set(['auth', 'install', 'remove', 'uninstall', 'list', 'config', 'update', 'mcp']);
@@ -98,7 +97,6 @@ async function runPi() {
 
   const { installProfileSettings } = await import('../src/startup/profile-settings.js');
   installProfileSettings(SettingsManager);
-  installStartupBrand();
   const restoreCommandHints = installCliCommandHints({ help: mainHelp });
   const restoreMcpHelp = command === 'mcp' ? (await import('../src/bash/mcp.js')).installMcpHelp() : () => {};
   try {

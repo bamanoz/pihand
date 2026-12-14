@@ -1,0 +1,14 @@
+## Why
+
+Visual review of the local preview found that the decorative leading bar made tool labels busier, that Bash's added Succeeded/Failed line duplicated the color of the result, and that Bash and Codemode would benefit from distinct layouts rather than a shared ornament.
+
+## Proposed change
+
+- In the bundled Pilcrow themes, use bold orange names in native Pi tool headers without adding a leading bar. Change the theme token, not the native tool renderers. Custom extension renderers still decide their own layout.
+- Present model Bash like a terminal excerpt: a pure black background in `pilcrow-dark` and pure white in `pilcrow-light`, with a `user@short-host:cwd$` prompt, neutral command text, and native output and timing. Following local preview feedback, show the full invocation working directory with `~` for home (for example `dev@workstation:~/src/cc$`), and use a fixed decorative `$` for every account and platform. Use the terminal emulator's configured monospace font; suggest DejaVu Sans Mono for a classic Linux terminal look, without selecting or installing fonts from Pilcrow. Show a block cursor only while command arguments actually stream. Use white for the Bash prompt and block caret on black, and black for both on white. Keep those colors fixed within each theme and consolidate any configured timeout, measured duration and actual outcome into one understated footer separated from the output by a blank terminal row. Keep useful native failure details.
+- Present Codemode as a read-only Vim-inspired code pane: muted source line numbers, soft wrapping, neutral syntax highlighting and a transient block caret while source arrives, a thin editor status line with the language and optional title, and unlabelled result text directly below the status line like Vim messages. Use the source background for the result and completion footer, interrupted only by the unchanged contrasting source status line. End the cell with the same separated duration and outcome treatment as Bash. Tool calls in the source are ordinary code, with no special highlighting, separate list, status glyphs, or extra rows in either view. Preserve existing activity metadata and execution semantics.
+- Keep the new visual defaults inside the actual bundled Pilcrow pair, as required by the approved PH-31 work. Other themes, manual Bash, tool execution, stored and model-facing results, HTML export and noninteractive modes are out of scope. Nothing is installed by this change.
+
+## Impact
+
+Add PH-32 in CLI delivery and revise PH-18 in retained execution to scope the existing activity view to other themes. Reconcile only the affected PH-02 and PH-31 working-delta clauses and their evidence at apply; leave unaffected startup, theme and extension behavior intact. See [design](design.md) and [approval scope and exact evidence](evidence-plan.md).

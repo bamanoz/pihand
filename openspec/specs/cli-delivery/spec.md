@@ -25,18 +25,38 @@ Given a local npm tarball, Bun ≥1.4.4 and an installer (Bun or npm) with optio
 - **THEN** the Python cell reports an actionable error and JavaScript and Bash still run
 
 ### Requirement: PH-02 · Pi TUI with pihand startup mark
-The terminal UI MUST retain native Pi interaction while showing Pilcrow branding.
+The terminal UI MUST retain native Pi interaction while showing Pilcrow branding with its bundled themes.
 
 #### Scenario: Pi TUI with pihand startup mark contract
 - **WHEN** the applicable conditions below arise
 - **THEN** the following behavior applies:
 
-Given the installed command in a PTY and a configured provider, the Pi TUI shows the provider's final response and accepts its normal exit binding. Its startup header uses the approved five-row paragraph mark with aligned stems and the Pilcrow name and package version, or the plain Pilcrow wordmark where Pi falls back to text. Color the mark `#E6A23C` on dark themes and `#8A5200` on light themes. Pi's startup help, expand binding, quiet setting, session display, and footer remain native. The printed exit hint uses `pc` with the native session selector and any profile and directory arguments.
+Given the installed command in a PTY and a configured provider, the Pi TUI shows the provider's final response and accepts its normal exit binding. With either bundled Pilcrow theme active, its built-in startup header uses the approved five-row paragraph mark with aligned stems and the Pilcrow name and package version, or the plain Pilcrow wordmark where Pi falls back to text. Preserve every occupied and blank cell and the subdued left stem. On first rendering of the built-in mark in an ordinary truecolor launch, run one diagonal color-only sweep for about 720 ms and settle on a static gold reflection. Use a dark-theme gold ramp or a light-theme amber ramp according to the active theme. The sweep MUST NOT delay input, loop, restart on a native header refresh, or continue drawing after header replacement or TUI shutdown. With indexed color keep the existing flat amber (`#E6A23C` for dark appearance and `#8A5200` for light appearance, converted by the theme as before). A hidden or text-only mark does not animate. Other themes retain the native Pi header and working indicator. Pi's startup help, expand binding, quiet setting, session display, and footer remain native. The printed exit hint uses `pc` with the native session selector and any profile and directory arguments.
 
 <!-- focused-spec:id=PH-02.pilcrow-mark -->
 #### Scenario: An ordinary interactive startup displays the Pilcrow mark
-- **WHEN** the installed pc starts in a PTY on a terminal that supports Pi’s block mark, without quiet startup
-- **THEN** it displays the five-row amber paragraph mark with aligned stems and the Pilcrow version, without the former mark, and retains Pi's native header hints
+- **WHEN** the installed pc starts in a PTY on a terminal that supports Pi’s block mark, without quiet startup and with either bundled Pilcrow theme active
+- **THEN** it displays the unchanged five-row glyph grid and the Pilcrow version, without the former mark, retains the native header hints, and in truecolor draws a one-shot reflection before settling into the appropriate light or dark gold finish
+
+<!-- focused-spec:id=PH-02.indexed-amber -->
+#### Scenario: An indexed-color terminal keeps the flat amber mark
+- **WHEN** pc starts with the block mark enabled and Pi selects indexed color under either bundled Pilcrow theme
+- **THEN** the five existing rows keep the original theme-specific flat amber in indexed ANSI colors, with the same label and no animated redraw
+
+<!-- focused-spec:id=PH-02.working-indicator -->
+#### Scenario: The working indicator uses a compact gold sweep
+- **WHEN** a provider is responding in an interactive session with either bundled Pilcrow theme active and without a custom working indicator
+- **THEN** the native working row shows a fixed-width gold cell sweep in truecolor (a static mark in indexed color) and the existing status text; the animation ends when that row ends and does not replace Pi's retry or compaction indicator
+
+<!-- focused-spec:id=PH-02.tool-presentation -->
+#### Scenario: Pilcrow tools use distinct terminal and editor layouts
+- **WHEN** either bundled Pilcrow theme is active and the default interactive renderers show Pilcrow model Bash and Codemode calls
+- **THEN** Bash shows the theme-matched terminal surface and cwd prompt, and Codemode shows the read-only editor pane; each has a readable final outcome, and native expansion preserves Bash output and Codemode source and output. Nested activity remains in metadata; other tools retain their native layout and expansion. Transcript execution data and model-facing results are unchanged
+
+<!-- focused-spec:id=PH-02.user-presentation -->
+#### Scenario: User extensions take precedence over Pilcrow presentation defaults
+- **WHEN** a bundled Pilcrow theme is active and at startup or after reload a user extension installs a header, working indicator or Bash and Codemode renderer
+- **THEN** its selected presentation replaces the corresponding Pilcrow default; Pilcrow does not resume a replaced header's animation, reapply its indicator, or impose the specialized Bash or Codemode layout over the extension's selection. Before extensions bind Pi may display the built-in header. User theme, keybindings and display settings are not changed
 
 <!-- focused-spec:id=PH-02.resume-hint -->
 #### Scenario: The quit hint reopens the same session through ph
@@ -45,12 +65,12 @@ Given the installed command in a PTY and a configured provider, the Pi TUI shows
 
 <!-- focused-spec:id=PH-02.quiet-startup -->
 #### Scenario: Quiet startup hides the mark
-- **WHEN** quiet startup is enabled
+- **WHEN** quiet startup is enabled with a bundled Pilcrow theme
 - **THEN** the Pilcrow startup mark is absent
 
 <!-- focused-spec:id=PH-02.wordmark -->
 #### Scenario: The text fallback shows the pihand wordmark
-- **WHEN** Pi uses the Apple Terminal text fallback
+- **WHEN** Pi uses the Apple Terminal text fallback with an explicitly selected bundled Pilcrow theme
 - **THEN** the header shows the Pilcrow wordmark and version instead of the block mark
 
 <!-- focused-spec:id=PH-02.llama-sdk-exception -->
@@ -189,3 +209,74 @@ Pilcrow MUST open existing Pi-compatible sessions without moving or modifying pr
 #### Scenario: The new command resumes a legacy session from the same profile
 - **WHEN** a saved `pihand@0.3.0` native session is opened via `pc` with its existing profile and session selector
 - **THEN** the same JSONL identity and original bytes are preserved, the accepted prior branch continues, and any generated exit command uses `pc` without changing the existing profile, auth or storage configuration
+
+### Requirement: PH-31 · Pilcrow terminal theme
+Interactive pc MUST offer a Pilcrow light/dark theme while preserving Pi's native theme selection and existing user preferences.
+
+<!-- focused-spec:id=PH-31.automatic-default -->
+#### Scenario: An unconfigured interactive profile uses the Pilcrow pair
+- **WHEN** pc starts its normal interactive chat with theme loading enabled and without a CLI or effective saved theme selection
+- **THEN** it uses the appropriate Pilcrow variant through Pi's automatic light/dark handling, and keeps that default on reload and session replacement without saving a theme setting
+
+<!-- focused-spec:id=PH-31.gold-emphasis -->
+#### Scenario: The Pilcrow pair styles the editor border and assistant emphasis
+- **WHEN** either Pilcrow variant is active in the interactive chat
+- **THEN** the ordinary editor border expresses the native thinking level in the variant's warm range, and strong text in native Markdown, including ordinary assistant replies, is both bold and contrast-appropriate gold; ordinary body text and the terminal background are not painted gold, and editing, message text, and native interaction are unchanged
+
+<!-- focused-spec:id=PH-31.unified-presentation -->
+#### Scenario: One theme controls the complete Polished Gold treatment
+- **WHEN** pc starts with or switches into or out of a bundled Pilcrow variant
+- **THEN** the complete Polished Gold treatment follows that choice: the unchanged startup glyph and its one-shot sweep, native working-row gold frames, the distinct Bash terminal and Codemode editor presentations, input border and Markdown emphasis belong to the pair. Other themes show the native Pi header, including its native mark or wordmark where applicable, and use the native working indicator and existing default Bash and Codemode renderers, including the native-theme activity view. Quiet startup and custom headers remain authoritative under either choice. Only the initial built-in mark can animate; switching does not start another sweep. User presentation overrides remain authoritative and execution and message contents are unchanged.
+
+<!-- focused-spec:id=PH-31.explicit-theme -->
+#### Scenario: Explicit preferences and discovery policy retain priority
+- **WHEN** the user names a theme or pair for the run, configures a theme globally or in a trusted project, saves a choice with the native theme selector, selects a theme through the native extension UI, or disables theme discovery
+- **THEN** Pi's precedence and persistence are unchanged; both Pilcrow themes are selectable when available, other themes do not acquire Pilcrow's Markdown accent, and low-priority defaults do not replace an explicitly selected or colliding user theme or defeat `--no-themes`
+
+<!-- focused-spec:id=PH-31.theme-diagnostics -->
+#### Scenario: Theme resolution is locally observable
+- **WHEN** initial interactive theme availability is resolved with Pilcrow diagnostics opted in
+- **THEN** stderr reports the default, override, disabled, or unavailable branch through a correlated outcome span, count, duration and completion log without theme names, paths, settings, or chat contents; a failed bundled registration cannot prevent the normal native fallback, and without opt-in or in noninteractive mode this operation is silent
+
+### Requirement: PH-32 · Tool row presentation in the bundled Pilcrow themes
+Interactive pc MUST distinguish ordinary tool calls, model Bash commands and Codemode cells by their presentation without changing execution or results.
+
+<!-- focused-spec:id=PH-32.native-tool-title -->
+#### Scenario: Native tool headers use unadorned orange names
+- **WHEN** a tool without a specialized Pilcrow presentation uses Pi's built-in or fallback call header under either bundled Pilcrow theme
+- **THEN** the name is bold and uses the theme's orange accent without a Pilcrow-added leading bar; native arguments, output and expansion remain intact, other themes retain their colors, and custom renderer layout remains authoritative
+
+<!-- focused-spec:id=PH-32.bash-terminal-row -->
+#### Scenario: Model Bash shows a theme-matched terminal excerpt
+- **WHEN** the default interactive model Bash renderer is used under either bundled Pilcrow theme
+- **THEN** a single bold `user@short-host:cwd$` prompt introduces the neutral command, using the display user, OS short hostname and full invocation working directory. The trailing `$` is fixed for all accounts and platforms and does not indicate privilege. The path is `~` at home, `~` followed by the native separator and relative path below home, and absolute elsewhere. At narrow widths the prompt wraps without eliding path components. The row uses the terminal's configured font on a flat pure black background under `pilcrow-dark` or pure white under `pilcrow-light`, covering the command and result but not the surrounding chat. The background and bold prompt stay fixed across pending, success and failure: pure white text for the prompt on black and pure black for the prompt on white. Only the completion outcome label receives an outcome-dependent accent. Native output, useful exit or error details, timing and expansion remain available, with no separate Bash header
+
+<!-- focused-spec:id=PH-32.bash-completion-footer -->
+#### Scenario: Bash concludes with a single footer after its output
+- **WHEN** a bundled-theme model Bash call finishes under the default renderer
+- **THEN** one final footer after output and truncation details, with one blank row after the last visible output or detail and no divider, shows the configured timeout if present and valid, the measured duration if available, and one actual outcome: Succeeded, Failed, Timed out or Cancelled. It does not duplicate the timeout on the command line or the timer or outcome elsewhere in the UI; native stdout, stderr and actionable error details are retained. No final status is shown on a running call
+
+<!-- focused-spec:id=PH-32.bash-stream-cursor -->
+#### Scenario: Bash marks incoming command text while its arguments stream
+- **WHEN** the default interactive Bash renderer in either bundled Pilcrow theme receives a visible partial command from Pi
+- **THEN** a one-cell block in the same foreground color as the prompt follows the received text and disappears when arguments finish, execution begins, or the row is no longer live. No fabricated characters, input delays, editor cursor changes or persistent cursor are introduced
+
+<!-- focused-spec:id=PH-32.codemode-cell -->
+#### Scenario: Codemode presents a read-only editor pane
+- **WHEN** the default interactive Codemode renderer is used under either bundled Pilcrow theme
+- **THEN** the syntax-highlighted source uses a muted logical-line gutter (continuations align with the source column and have no line number) and a source status line with the bold orange tool name, language tag and optional title, plus source line count if it fits. Source, result and timing use the same panel background and outer padding; the source status line retains its contrasting background and existing typography. Actual output or cell error appears immediately below the source status line without line numbers, a generated label, a divider or a separate surface; elapsed time and native expansion are preserved. Tool calls are ordinary code, with no generated activity list or per-call UI in compact, expanded, live or reopened views. Syntax colors are independent of outcome, with no red/green accents in the source. The pane adds no editing mode or keybindings.
+
+<!-- focused-spec:id=PH-32.codemode-stream-cursor -->
+#### Scenario: Codemode marks streamed source through a soft wrap
+- **WHEN** visible partial Codemode source arrives under a bundled Pilcrow theme
+- **THEN** a single neutral block caret follows the received text, including onto an unnumbered continuation when it wraps, and disappears when arguments finish, execution begins or the row is no longer live. No fabricated input, extra delay, editable cursor or persisted caret is introduced
+
+<!-- focused-spec:id=PH-32.codemode-completion-footer -->
+#### Scenario: Codemode concludes with a single cell outcome after its output
+- **WHEN** a bundled-theme Codemode cell finishes under the default renderer
+- **THEN** a footer on the same panel background follows any output or error (or the source status line if there is no result text), separated by one blank row with no divider, shows the measured duration if available and one actual cell outcome: Succeeded, Failed, Timed out or Cancelled. The outcome label alone receives the same semantic accent as Bash. There is no final outcome while the cell is running, and a caught nested error does not mark a successful cell as failed
+
+<!-- focused-spec:id=PH-32.presentation-diagnostics -->
+#### Scenario: Owned tool presentation is observable without logging user content
+- **WHEN** an owned model Bash or Codemode row first resolves its renderer with Pilcrow diagnostics opted in
+- **THEN** a bounded and correlated span, count, duration and completion log distinguish bundled, native and applicable fallback presentation without capturing source, arguments, titles, output, paths or theme names; the observation is silent in noninteractive mode or without opt-in

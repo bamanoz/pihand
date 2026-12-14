@@ -12,6 +12,8 @@ import { startupUI } from './ui.js';
 import { configureNetwork } from './network.js';
 import { runSeparatedPrint, separateConsole, separateOutput } from './output.js';
 import { createDiagnostics } from '../diagnostics.js';
+import { installStartupBrand } from './brand.js';
+import { installPilcrowMarkdown } from './pilcrow-theme.js';
 import { sessionRuntimeFactory } from './session-runtime.js';
 
 const enabled = (value: string | undefined) => /^(?:1|true|yes)$/i.test(value ?? '');
@@ -66,7 +68,8 @@ export async function runWorkingSession(argv: string[], supervisor?: AttachedSup
     if (!manager) return;
     const trust = new StartupProjectTrust({ agentDir, override: parsed.projectTrustOverride,
       defaultTrust: startupSettings.getDefaultProjectTrust(), report: (file, error) => console.error(file, error) });
-    const createRuntime = sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui, trust, supervisor, cleanupDiagnostics });
+    const interactiveDiagnostics = mode === 'tui' ? createDiagnostics() : undefined;
+    const createRuntime = sessionRuntimeFactory({ cwd, agentDir, parsed, mode, global, ui, trust, supervisor, cleanupDiagnostics, interactiveDiagnostics });
     const input = mode === 'rpc' ? undefined : await initialInput(parsed, cwd);
     const runtime = await createAgentSessionRuntime(createRuntime, { cwd: manager.getCwd(), agentDir, sessionManager: manager });
     const diagnostics = runtime.takeUnreportedDiagnostics();
@@ -88,6 +91,8 @@ export async function runWorkingSession(argv: string[], supervisor?: AttachedSup
         initialMessages: input?.messages, verbose: parsed.verbose, tuiMode: parsed.tuiMode, initialThemeSetting: parsed.useTheme,
         startupDiagnostics: diagnostics, programResumeToken, programResumeFlags: parsed.resumeFlags,
         autoTrustOnReloadCwd: parsed.projectTrustOverride === undefined && !hasTrustRequiringProjectResources(manager.getCwd()) ? manager.getCwd() : undefined });
+      installStartupBrand(tui, interactiveDiagnostics!);
+      installPilcrowMarkdown(tui);
       if (enabled(process.env.PI_STARTUP_BENCHMARK)) { try { await tui.init(); } finally { tui.stop(); await runtime.dispose(); } }
       else await tui.run();
       return;

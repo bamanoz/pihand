@@ -4,6 +4,10 @@ The local pipeline runs on demand on a macOS release host. It verifies private a
 
 Copy the checkboxes for the intended scope into the release handoff. A local candidate, npm publication, and source publication are separate outcomes; mark an out-of-scope step as such rather than done.
 
+## Local visual previews
+
+For a local visual check of uncommitted changes, build and pack the working tree without invoking the clean-commit release pipeline. In staging only, use a distinct private prerelease version and remove publication metadata; do not modify the source manifest or reuse a public release identity. Install into an isolated prefix with optional native dependencies and exercise the installed CLI before switching the user command. Resolve the actual command and its target first: npm’s default global prefix can differ from the prefix used by `pc`. Preserve the previous install and record the original command target for rollback. A local preview is not release evidence and creates no tag or publication.
+
 ## Prepare a revision
 
 - [ ] Use SemVer for the package. During early development, use patch releases for compatible fixes and minor releases for features or incompatible changes; document incompatibilities. Update the package manifest and keep `bun.lock` frozen and in sync with its dependency metadata. Review the diff and commit the source before releasing.
@@ -29,9 +33,9 @@ Allow a full end-to-end run to finish, including the fresh install after packing
 
 The release script writes stage timings, count, traces, and outcome logs as JSON lines on stderr, with command failure details separate from the structured records. Its success receipt is one JSON line on stdout (the package-script runner may precede it with a lifecycle banner). For the version flags themselves, `PILCROW_DIAGNOSTICS=1` enables stderr diagnostics without changing stdout.
 
-Before stable promotion, qualify the exact candidate on the claimed platforms, including real Windows terminal supervision and restart (PH-29). A skip does not qualify a platform. An anonymous npm consumer is an independent check, not the publishing driver.
+Before stable promotion, qualify the exact candidate on the claimed platforms, including real Windows terminal supervision and restart (PH-29). A skip does not qualify a platform. An anonymous npm consumer is an independent check, not the publishing driver. The aggregate Focused Spec run batches the real PTY and provider loopback tests in one Node runner with an eight-minute deadline; a runner timeout is not a test verdict.
 
-**0.3.0 and 0.4.0 scope:** The operator deferred Windows and approved release on the verified macOS and Linux arm64 targets only. Do not claim Windows or x64 qualification. Keep PH-29 and its exact bindings in the separate, unaccepted Windows follow-up; its skip is not a pass. Neither the release runner nor the strict evidence rule is relaxed.
+**0.3.0 through 0.5.0 scope:** The operator deferred Windows and approved release on the verified macOS and Linux arm64 targets only. Do not claim Windows or x64 qualification. Keep PH-29 and its exact bindings in the separate, unaccepted Windows follow-up; its skip is not a pass. Neither the release runner nor the strict evidence rule is relaxed.
 
 ## Publish to public npm
 

@@ -6,6 +6,7 @@ import type { Diagnostics } from '../diagnostics.js';
 import type { PythonInbound, PythonOutbound, SessionSnapshot, ToolReply, WorkerInbound, WorkerOutbound } from './protocol.js';
 import { WorkerRuntime } from './worker-runtime.js';
 import { ExecutionFailure } from '../execution-failure.js';
+import { toolInterruption, type ToolInterruption } from '../startup/pilcrow-theme.js';
 import type { TranscriptAccess } from '../transcript/access.js';
 
 export const evalParameters = Type.Object({
@@ -25,9 +26,9 @@ const contextPrelude = {
   source: "globalThis.context_path = () => globalThis.__omp_call_tool__('__pilcrow_context_path__', {});",
 };
 
-export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbound>, python: WorkerRuntime<PythonInbound, PythonOutbound>, diagnostics: Diagnostics, present: NonNullable<ToolDefinition['prepareLoadout']>, transcript?: TranscriptAccess): ToolDefinition<typeof evalParameters, EvalDetails, EvalRenderState> {
+export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbound>, python: WorkerRuntime<PythonInbound, PythonOutbound>, diagnostics: Diagnostics, present: NonNullable<ToolDefinition['prepareLoadout']>, transcript?: TranscriptAccess, interactive = false): ToolDefinition<typeof evalParameters, EvalDetails, EvalRenderState> {
   return {
-    ...evalRenderers,
+    ...evalRenderers(interactive, diagnostics),
     name: 'codemode', label: 'Codemode', exposure: 'model-only', defaultActive: false, parameters: evalParameters,
     description: 'Run retained JavaScript (js) or Python (py) with top-level await. Use await api() to list tools, await api(name) for its schema, and await tool.name(args) to call it. When Bash is available: await sh(command) in JS or sh(command) in Python.',
     reachesTools: () => 'all',
@@ -79,6 +80,7 @@ export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbo
       };
       let error: string | undefined;
       let details: EvalDetails;
+      let interruption: ToolInterruption | undefined;
       try {
         activity.start();
         if (language === 'py') {
@@ -113,6 +115,7 @@ export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbo
         }
       } catch (failure) {
         const reason = failure instanceof ExecutionFailure ? failure.reason : 'runtime_failure';
+        interruption = toolInterruption(reason);
         error = reason === 'cancelled' ? 'Eval cancelled'
           : language === 'py' && reason === 'timeout' ? `Timed out after ${timeout} seconds`
           : failure instanceof Error ? failure.message : String(failure);
@@ -124,6 +127,10 @@ export function createEvalTool(runtime: WorkerRuntime<WorkerInbound, WorkerOutbo
       if (omitted) text += '\n[Eval output truncated]';
       // Retain partial output on failure without allowing an unbounded error message.
       if (error !== undefined) text += `${text ? '\n' : ''}Eval error: ${error.slice(0, 4096)}`;
+      if (interactive) {
+        if (interruption) details.presentationInterruption = interruption;
+        if (!text) details.presentationEmpty = true;
+      }
       return { content: [{ type: 'text', text: text || '(no output)' }], details, isError: error !== undefined };
     },
   };
