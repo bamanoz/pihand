@@ -178,3 +178,9 @@ scopes:
     PH-30.legacy-session:
       evidence:
         - "node-test::test/resume.test.ts::PH-30 pc continues a pihand 0.3.0 session without profile migration"
+    PH-04.task-agency:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-04 gives the agent ownership of its approach"
+    PH-04.context-agency:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-04 directs proactive context maintenance only with an edit route"
