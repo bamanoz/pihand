@@ -50,6 +50,9 @@ const ready = 'THEME_FIXTURE_READY';
 const displayUser = 'fixture-user';
 const hostSuffix = '@' + hostname().split('.')[0] + ':';
 const promptPrefix = displayUser + hostSuffix;
+// Tests that inspect a contiguous SGR span need room for release staging paths.
+// The dedicated narrow PTY probe below still verifies the full wrapped prompt.
+const columnsForPrompt = (path: string, minimum = 110) => Math.max(minimum, promptPrefix.length + path.length + 16);
 const goldMark = '███████████';
 const nativeMark = /▀▀█ +v|█▄▀ █▀█/;
 const settingsPath = (f: Awaited<ReturnType<typeof fixture>>) => join(f.agentDir, 'settings.json');
@@ -234,7 +237,7 @@ drain 1
 puts "CUT_NATIVE"
 submit "Next"
 see "TURN_native"
-`);
+`, {}, { columns: columnsForPrompt(f.cwd) });
   const [gold, , native] = raw.split(/CUT_SWITCH|CUT_NATIVE/).map(plain);
   assert.ok(gold.includes(promptPrefix + f.cwd + '$'));
   assert.match(gold, /codemode  \[JS\]/);
@@ -452,7 +455,7 @@ test('PH-32 renders model Bash on a theme-matched terminal surface', pty, async 
     f.script(fixtureCommand('ok', "printf 'B_SURF_%s\n' ONE TWO THREE FOUR FIVE SIX SEVEN"),
       fixtureCommand('bad', 'printf "B_SURF_ERR1\n";\nprintf "B_SURF_ERR2\n"; exit 9'), answer());
     const raw = await probe(f, [...clean, ...themeFlags(name), ...withPrompt('CHAT_SURFACE_CONTROL')], tap(ready)
-      + 'puts "EXPAND"\nsend -- "\\017"\nsee "B_SURF_ONE"\n', indexed ? { COLORTERM: '' } : {}, { cwd, columns: 140 });
+      + 'puts "EXPAND"\nsend -- "\\017"\nsee "B_SURF_ONE"\n', indexed ? { COLORTERM: '' } : {}, { cwd, columns: columnsForPrompt(cwd, 140) });
     const [compact, expanded] = raw.split('EXPAND');
     assert.match(plain(compact), /earlier lines, ctrl\+o to expand/);
     assert.match(plain(compact), /Command exited with code 9/);
@@ -494,7 +497,8 @@ test('PH-32 places one Bash completion footer after the native output', pty, asy
     fixtureCommand('timeout', 'printf "%s\n" B_DONE_TIME; sleep 8', 0.3),
     fixtureCommand('cancel', 'printf "%s%s\n" B_DONE_ CANCEL; sleep 20'));
   const raw = await probe(f, [...sessionFlags(f), ...themeFlags('pilcrow-dark'), ...withPrompt()],
-    tap('Elapsed 1.') + 'puts "LIVE_END"\n' + tap('B_DONE_CANCEL') + 'send -- "\\033"\n' + tap('Cancelled'));
+    tap('Elapsed 1.') + 'puts "LIVE_END"\n' + tap('B_DONE_CANCEL') + 'send -- "\\033"\n' + tap('Cancelled'), {},
+    { columns: columnsForPrompt(f.cwd) });
   assert.doesNotMatch(plain(raw.split('LIVE_END')[0]), /Took| · Succeeded/);
   const finalFrame = await probe(f, [...sessionFlags(f), ...themeFlags('pilcrow-dark')], tap('Command aborted'));
   for (const [before, outcome, limit] of [[/B_DONE_OK$/, 'Succeeded', 6], [/Command exited with code 7$/, 'Failed'],
