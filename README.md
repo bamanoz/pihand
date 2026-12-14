@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="./assets/pilcrow-icon.svg" width="80" height="80" alt="">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/pilcrow-icon-dark.svg">
+    <img src="./assets/pilcrow-icon.svg" width="80" height="80" alt="">
+  </picture>
 </p>
 
 <h1 align="center">Pilcrow</h1>
@@ -16,19 +19,32 @@ Pilcrow is a profile for [Pi](https://pi.dev/). It keeps Pi’s terminal UI, mod
 
 ## Quickstart
 
-With **Bun 1.4.4+** on your `PATH`, install [`Pilcrow` from npm](https://www.npmjs.com/package/@bamanoz/pilcrow) and start `pc` in your project:
+Pilcrow requires **Bun 1.4.4+** on your `PATH` to run, even if you install it with npm. Choose one command to install or upgrade [`@bamanoz/pilcrow`](https://www.npmjs.com/package/@bamanoz/pilcrow):
+
+**npm**
+
+```sh
+npm install --global --include=optional @bamanoz/pilcrow
+```
+
+**Bun**
 
 ```sh
 bun install --global @bamanoz/pilcrow
+```
+
+Then start Pilcrow in your project:
+
+```sh
 pc
 ```
 
 Already using Pi? Pilcrow uses the same profile at `~/.pi/agent/`. Otherwise, use `/login` and `/model` in the terminal UI. Use `--agent-dir <path>` for a separate profile.
 
 <details>
-<summary>Alternative installer and platform support</summary>
+<summary>Platform and runtime details</summary>
 
-- **npm:** `npm install --global --include=optional @bamanoz/pilcrow`. Keep optional dependencies enabled for the native Bash addon.
+- **Optional dependencies:** Keep them enabled for the native Bash addon.
 - **Release platforms:** macOS arm64 and Linux arm64. Windows (including `/restart`) and x64 are not qualified for this release.
 - **Runtime:** Bun runs the agent. Python 3.9+ is only needed for Python cells. No separate Pi or OMP install is required.
 
