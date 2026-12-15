@@ -2,6 +2,7 @@ import { ExecutionFailure } from '../execution-failure.js';
 import { childEnvironment } from '../ipc-environment.js';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { runtimeArgs } from '../startup/runtime-launch.js';
 import type { PythonInbound, PythonOutbound, WorkerInbound, WorkerOutbound } from './protocol.js';
 
 const workerPath = fileURLToPath(new URL('./worker.js', import.meta.url));
@@ -52,7 +53,7 @@ export class WorkerRuntime<In extends WorkerInbound | PythonInbound, Out extends
       const cancelled = new ExecutionFailure('cancelled', 'aborted');
       if (signal?.aborted || this.#generation !== generation) { reject(cancelled); return; }
       const fresh = this.#child === undefined;
-      const child = this.#child ??= spawn(process.execPath, ['--no-env-file', workerPath, this.kind], { env: childEnvironment(), stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+      const child = this.#child ??= spawn(process.execPath, runtimeArgs(workerPath, [this.kind], 'worker'), { env: childEnvironment(), stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
       // Keep a listener also between calls: failed IPC must not crash the Pi process.
       if (fresh) {
         child.on('error', () => { if (this.#child === child) this.#retire(); });

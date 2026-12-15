@@ -71,7 +71,7 @@ test('version diagnoses invalid package identity without leaking the manifest', 
   const f = await fixture(t);
   const token = 'PRIVATE_VERSION_SENTINEL';
   await writeFile(join(f.cwd, 'package.json'), JSON.stringify({ type: 'module', name: '@bamanoz/pilcrow', version: token }));
-  for (const file of ['bin/pilcrow.js', 'src/startup/version.js', 'src/diagnostics.js']) {
+  for (const file of ['bin/pilcrow.js', 'src/startup/version.js', 'src/startup/runtime-launch.js', 'src/diagnostics.js']) {
     await mkdir(join(f.cwd, 'dist', file.slice(0, file.lastIndexOf('/'))), { recursive: true });
     await copyFile(new URL('../' + file, import.meta.url), join(f.cwd, 'dist', file));
   }

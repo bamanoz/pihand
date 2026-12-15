@@ -1,21 +1,24 @@
 # Using Pilcrow
 
-[Back to the README](../README.md) · [Pi documentation](https://github.com/earendil-works/pi/tree/v1.10.0/packages/coding-agent/docs)
+[Back to the README](../README.md) · [Docker guide](docker.md) · [Pi documentation](https://github.com/earendil-works/pi/tree/v1.10.0/packages/coding-agent/docs)
 
 ## Install or upgrade
 
-Install [`Pilcrow` from npm](https://www.npmjs.com/package/@bamanoz/pilcrow) or run the same command to upgrade the CLI and its bundled runtimes:
+Install or upgrade [`Pilcrow` from npm](https://www.npmjs.com/package/@bamanoz/pilcrow) using npm or Bun. Either way, running `pc` requires **Bun 1.4.4+** installed separately and on your `PATH`. This applies on macOS, Linux, and Windows; the npm package does not bundle the Bun executable.
 
 ```sh
-bun install --global @bamanoz/pilcrow
+npm install --global --include=optional @bamanoz/pilcrow
+# Or: bun install --global @bamanoz/pilcrow
 pc --version
 ```
 
-See the [README quickstart](../README.md#quickstart) for runtime prerequisites and first launch.
+See the [README quickstart](../README.md#quickstart) for first launch.
 
 ## Switching from pihand
 
 `@bamanoz/pilcrow` installs `pc`. It can live alongside `pihand@0.3.0`, which still installs `ph`. Use the same profile and session in `pc`; there is nothing to migrate. In a saved `ph` resume command, replace only the first token with `pc`. Close the original session before continuing it in the other launcher.
+
+Jump to [profiles and sessions](#profiles-and-sessions), [Bash and Codemode](#bash-and-codemode), [skills, extensions, and MCP](#skills-extensions-and-mcp), or [context and diagnostics](#context-and-diagnostics).
 
 ## Profiles and sessions
 
@@ -31,7 +34,7 @@ See the [README quickstart](../README.md#quickstart) for runtime prerequisites a
 
 Pi's session-directory overrides still apply. Pi can read the project's `sessionDir` setting before trust is resolved; this does not authorize project code. Shell variables and language bindings are live process state, not session history. Reopening a session created with `codemode` retains its conversation, committed context edits, and tool display details, not the workers. Start a new session rather than reopening a pre-change `eval` session; there is no migration or alias.
 
-Windows is not a qualified platform for 0.3.0. The experimental Windows interactive terminal path runs under a restart supervisor. In a saved idle session, `/restart` reopens the same native Pi session after the old agent stops. It does not replay the initial prompt or restore live shell/kernel state. Print, JSON, RPC, and non-Windows runs are not supervised.
+Windows is not qualified for the current 0.5.0 release; see [release scope](releasing.md#build-and-verify). The experimental Windows interactive terminal path runs under a restart supervisor. In a saved idle session, `/restart` reopens the same native Pi session after the old agent stops. It does not replay the initial prompt or restore live shell/kernel state. Print, JSON, RPC, and non-Windows runs are not supervised.
 
 ## Bash and Codemode
 

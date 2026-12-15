@@ -5,7 +5,7 @@ import { isAbsolute } from 'node:path';
 import { childEnvironment, scrubAttachedIpc } from '../ipc-environment.js';
 import { createDiagnostics } from '../diagnostics.js';
 
-const marker = '__pilcrow_supervised_v1';
+import { runtimeArgs, supervisorMarker as marker } from './runtime-launch.js';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const boundedPath = (x: unknown): x is string => typeof x === 'string' && x.length <= 8192 && !x.includes('\0') && isAbsolute(x);
 export type RestartTarget = { file: string; cwd: string };
@@ -57,7 +57,7 @@ export async function supervise(entry: string, args: string[], resumeArgs: strin
   let launch = { args, cwd: process.cwd() };
   for (;;) {
     const finish = diagnostics.start('supervisor.run');
-    const child = spawn(process.execPath, ['--no-env-file', entry, ...launch.args, marker, id], {
+    const child = spawn(process.execPath, runtimeArgs(entry, [...launch.args, marker, id], 'supervisor'), {
       cwd: launch.cwd, env, stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
     });
     let next: RestartTarget | undefined;

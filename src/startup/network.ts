@@ -1,10 +1,10 @@
 import type { SettingsManager } from '@earendil-works/pi-coding-agent';
-import { createRequire } from 'node:module';
+// Use the pinned npm entry instead of Bun's bare-specifier shim.
+import undici from 'undici/index.js';
 
 // Bun treats the bare 'undici' specifier as a builtin shim. Resolve the
 // declared npm package entry explicitly so install and dispatch use one stack.
-const require = createRequire(import.meta.url);
-const { EnvHttpProxyAgent, install, setGlobalDispatcher }: typeof import('undici') = require('undici/index.js');
+const { EnvHttpProxyAgent, install, setGlobalDispatcher }: typeof import('undici') = undici;
 
 let configured: string | undefined;
 export function configureNetwork(settings: SettingsManager): void {

@@ -22,6 +22,7 @@
   "scripts": {
     "build": "bun --no-env-file scripts/build-bun.mjs",
     "prepack": "bun run build",
+    "build:standalone": "bun --no-env-file scripts/build-standalone.mjs",
     "release:local": "bun --no-env-file scripts/release-local.mjs",
     "test": "bun run build && node --test \"dist/test/*.test.js\"",
     "spec:validate": "openspec validate --all --strict && focused-spec validate --root . --strict",

@@ -240,3 +240,10 @@ scopes:
     PH-32.presentation-diagnostics:
       evidence:
         - "node-test::test/terminal-theme.test.ts::PH-32 observes owned tool presentation without user content"
+  publish-dockerhub-image:
+    PH-35.release-denial:
+      evidence:
+        - "node-test::test/docker-release.test.ts::PH-35 gate denies unsafe Docker Hub promotion and reports the preflight failure"
+    PH-36.container-profile:
+      evidence:
+        - "node-test::test/docker-release.test.ts::PH-36 exact native Docker candidate retains the mounted profile"

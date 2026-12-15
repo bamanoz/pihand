@@ -12,7 +12,8 @@
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
   <a href="#what-changes-from-pi">What changes</a> ·
-  <a href="docs/usage.md">Usage guide</a>
+  <a href="docs/usage.md">Usage guide</a> ·
+  <a href="docs/docker.md">Docker</a>
 </p>
 
 Pilcrow is a terminal coding agent built on [Pi](https://pi.dev/). It uses Pi’s terminal UI, profiles, and session format, and lets the model revise its conversation history without overwriting the original messages. By default, the model has two tools: Bash and Codemode.
@@ -50,6 +51,8 @@ By default, `pc` uses the same Pi profile as `pi` (`~/.pi/agent/`), including yo
 
 </details>
 
+Prefer a container? [Run the versioned Docker Hub image](docs/docker.md), or build it locally.
+
 ## What changes from Pi
 
 **The model can revise its conversation history.** Through Bash or Codemode, it can replace, reorder, or summarize earlier messages. Accepted edits change what the model sees next, not what’s already on screen. The original history remains available in the session tree, and Pi’s automatic compaction still runs. After exiting `pc`, you can [reopen the edited branch in stock Pi 1.10.0](docs/usage.md#context-and-diagnostics) using the same profile and session file.
@@ -72,17 +75,15 @@ pc --resume                             # Pick a saved session
 
 Switching from `pihand`? You can [resume the same Pi sessions in `pc`](docs/usage.md#switching-from-pihand) without keeping `ph` installed. Use `pc --help` for command-line options or see the [usage guide](docs/usage.md) for tool access, profile isolation, and what survives a session reopen.
 
-## Development
+## Documentation
 
-Use `bun install --frozen-lockfile` to install dependencies. To try the source build, run `bun run build`, pack it with `bun pm pack --ignore-scripts`, then install the printed tarball with `bun install --global ./<tarball>`.
-
-```sh
-bun run test           # Build and test (Node drives the tests, not the agent)
-bun run spec:validate  # Validate specs and resolve evidence bindings
-bun run spec:verify    # Run the bound evidence
-```
-
-[Specifications](openspec/specs/) · [OpenSpec and Focused Spec workflow](openspec/README.md) · [Release guide](docs/releasing.md)
+| If you want to… | Start here |
+| --- | --- |
+| Configure profiles, sessions, tools, or MCP | [Usage guide](docs/usage.md) |
+| Run the published Docker image with a persistent profile, or build locally | [Docker guide](docs/docker.md) |
+| Build from source, test, or propose a change | [Development](docs/development.md) |
+| Understand the runtime and find the code | [Runtime and source layout](docs/runtime-compatibility.md) |
+| Verify or publish a release | [Release guide](docs/releasing.md) |
 
 ## License
 
