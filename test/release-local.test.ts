@@ -174,6 +174,16 @@ test('an installation failure discards the unverified artifact and leaves Git un
 });
 
 
+test('a stable public npm candidate cannot bypass the standalone matrix by tagging', async t => {
+  const f = await repoFixture(t, '0.1.1', publicConfig);
+  const result = f.run(true, true);
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(result.stdout, '');
+  assert.equal(signals(result.stderr)[0].reason, 'standalone_matrix_required');
+  assert.equal(f.git('tag', '--list'), '');
+  assert.deepEqual(await readdir(f.output), []);
+});
+
 test('PH-22 public npm candidate is verified without publishing or tagging', async t => {
   const f = await repoFixture(t, '0.1.1', publicConfig);
   await fixtureTools(f);

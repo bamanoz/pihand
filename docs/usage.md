@@ -14,6 +14,10 @@ pc --version
 
 See the [README quickstart](../README.md#quickstart) for first launch.
 
+### Standalone downloads
+
+Use [GitHub Releases](https://github.com/bamanoz/pilcrow/releases) if you do not want to install Bun. Choose the archive for macOS arm64, Linux arm64 (glibc), or Windows x64. Compare its SHA-256 with the corresponding line in `SHA256SUMS` (`shasum -a 256 <archive>`, or `Get-FileHash <archive> -Algorithm SHA256` in PowerShell). Extract the entire archive and run `./pc --version` or `.\pc.exe --version` from the extracted directory. Do not copy the executable away from its sidecar assets. The standalone command uses the same Pi profile and sessions as the npm command. Python 3.9+ remains optional and is needed only for Python cells.
+
 ## Switching from pihand
 
 `@bamanoz/pilcrow` installs `pc`. It can live alongside `pihand@0.3.0`, which still installs `ph`. Use the same profile and session in `pc`; there is nothing to migrate. In a saved `ph` resume command, replace only the first token with `pc`. Close the original session before continuing it in the other launcher.

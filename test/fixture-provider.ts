@@ -37,6 +37,8 @@ interface FixtureOptions {
   argv?: readonly string[];
   env?: NodeJS.ProcessEnv;
   scratchRoot?: string;
+  candidate?: string;
+  candidateWrapper?: { executable: string; args: readonly string[] };
 }
 interface CommandOptions {
   cwd?: string;
@@ -78,7 +80,7 @@ export async function readJsonl<T = unknown>(file: string): Promise<T[]> {
 }
 
 /** Script the provider, not the application. Each step consumes one real HTTP request. */
-export async function fixture(t: Pick<TestContext, 'after'>, { settings, model, argv = [], env: extraEnv, scratchRoot }: FixtureOptions = {}) {
+export async function fixture(t: Pick<TestContext, 'after'>, { settings, model, argv = [], env: extraEnv, scratchRoot, candidate, candidateWrapper }: FixtureOptions = {}) {
   const base = resolve(scratchRoot ?? process.env.PILCROW_TEST_TMPDIR ?? (
     existsSync(join(ccRoot, 'cc.yaml')) ? ccRoot : tmpdir()
   ));
@@ -94,8 +96,9 @@ export async function fixture(t: Pick<TestContext, 'after'>, { settings, model, 
   const steps: ScriptStep[] = [];
   const failures: unknown[] = [];
   const children = new Set<ChildProcess>();
-  const executable = process.env.PILCROW_BIN ? resolve(process.env.PILCROW_BIN) : 'bun';
-  const args = process.env.PILCROW_BIN ? [...argv] : ['--no-env-file', sourceBin, ...argv];
+  const selected = candidate ?? process.env.PILCROW_BIN;
+  const executable = selected ? resolve(selected) : 'bun';
+  const args = selected ? [...argv] : ['--no-env-file', sourceBin, ...argv];
   const modelDefinition = { id: 'probe', contextWindow: 128_000, maxTokens: 4096, ...model };
   const modelArgs = ['--provider', 'fixture', '--model', modelDefinition.id];
   // Allow executable discovery, but inherit no credentials, provider/proxy settings or Node hooks.
@@ -181,7 +184,9 @@ export async function fixture(t: Pick<TestContext, 'after'>, { settings, model, 
   ]);
 
   async function command(cliArgs: readonly string[], { cwd: runCwd = cwd, env: runEnv, timeout = 20_000 }: CommandOptions = {}): Promise<CommandResult> {
-    const child = spawn(executable, [...args, ...cliArgs], {
+    const child = spawn(candidateWrapper?.executable ?? executable, [
+      ...(candidateWrapper ? [...candidateWrapper.args, executable] : []), ...args, ...cliArgs,
+    ], {
       cwd: runCwd,
       env: { ...env, ...runEnv },
       stdio: ['ignore', 'pipe', 'pipe'],

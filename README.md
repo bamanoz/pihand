@@ -20,7 +20,13 @@ Pilcrow is a terminal coding agent built on [Pi](https://pi.dev/). It uses Pi’
 
 ## Quickstart
 
-Pilcrow requires **Bun 1.4.4+** on your `PATH` to run, even if you install it with npm. Choose one command to install or upgrade [`@bamanoz/pilcrow`](https://www.npmjs.com/package/@bamanoz/pilcrow):
+### Standalone download
+
+Download the archive for macOS arm64, Linux arm64 (glibc), or Windows x64 from [GitHub Releases](https://github.com/bamanoz/pilcrow/releases). Verify it against `SHA256SUMS`, extract the whole archive, and run `./pc` on macOS/Linux or `.\pc.exe` in PowerShell. Keep the bundled assets next to the executable. No separate Bun or Node installation is needed. See the [usage guide](docs/usage.md#standalone-downloads) for details.
+
+### npm package
+
+The npm package requires **Bun 1.4.4+** on your `PATH`. Choose one command to install or upgrade [`@bamanoz/pilcrow`](https://www.npmjs.com/package/@bamanoz/pilcrow):
 
 **npm**
 
@@ -46,7 +52,7 @@ By default, `pc` uses the same Pi profile as `pi` (`~/.pi/agent/`), including yo
 <summary>Platform and runtime details</summary>
 
 - **Optional dependencies:** Keep them enabled for the native Bash addon.
-- **Release platforms:** macOS arm64 and Linux arm64. Windows (including `/restart`) and x64 are not qualified for this release.
+- **Standalone archives:** macOS arm64, Linux arm64 (glibc), and Windows x64.
 - **Runtime:** Bun runs the agent. Python 3.9+ is only needed for Python cells. No separate install of Pi or Oh My Pi is required.
 
 </details>

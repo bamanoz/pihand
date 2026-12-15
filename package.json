@@ -1,6 +1,6 @@
 {
   "name": "@bamanoz/pilcrow",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": false,
   "license": "MIT",
   "publishConfig": {
@@ -23,10 +23,12 @@
     "build": "bun --no-env-file scripts/build-bun.mjs",
     "prepack": "bun run build",
     "build:standalone": "bun --no-env-file scripts/build-standalone.mjs",
+    "accept:standalone": "node scripts/standalone-evidence.mjs artifact",
+    "release:standalone": "node scripts/standalone-matrix.mjs",
     "release:local": "bun --no-env-file scripts/release-local.mjs",
     "test": "bun run build && node --test \"dist/test/*.test.js\"",
     "spec:validate": "openspec validate --all --strict && focused-spec validate --root . --strict",
-    "spec:verify": "bun run build && focused-spec run --root .",
+    "spec:verify": "bun run build && node scripts/standalone-evidence.mjs npm",
     "spec:runner-test": "node --test .focused-spec/runners/node-test.test.mjs"
   },
   "dependencies": {

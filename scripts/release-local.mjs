@@ -118,6 +118,8 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     const tag = 'v' + version, dest = join(output, artifactBase + '-' + version);
     const tagExists = async () => (await git(['show-ref', '--verify', '--quiet', 'refs/tags/' + tag], { allowFailure: true })).code === 0;
     if (await tagExists()) refuse('tag_exists', 'That version tag already exists.');
+    if (tagRequested && isPublic && !version.includes('-'))
+      refuse('standalone_matrix_required', 'Create the npm candidate without --tag and verify the standalone matrix before creating a stable public tag.');
     if (await present(dest)) refuse('artifact_exists', 'That local artifact directory already exists.');
     if (host !== 'darwin') refuse('host', 'The full release evidence requires a macOS host.');
     await enough(output, 2 * GiB);

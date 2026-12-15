@@ -247,3 +247,16 @@ scopes:
     PH-36.container-profile:
       evidence:
         - "node-test::test/docker-release.test.ts::PH-36 exact native Docker candidate retains the mounted profile"
+  standalone-binary-delivery:
+    PH-33.standalone-cli:
+      evidence:
+        - "node-test::test/standalone-delivery.test.ts::PH-33 extracted standalone runs a retained session without external runtimes"
+    PH-33.standalone-python:
+      evidence:
+        - "node-test::test/standalone-delivery.test.ts::PH-33 missing Python does not disable standalone Bash and JS"
+    PH-34.release-verified-matrix:
+      evidence:
+        - "node-test::test/standalone-release.test.ts::PH-34 complete standalone matrix records the exact release bytes"
+    PH-34.release-incomplete-matrix:
+      evidence:
+        - "node-test::test/standalone-release.test.ts::PH-34 incomplete standalone matrix cannot advance"
