@@ -7,7 +7,7 @@
 
 <h1 align="center">Pilcrow</h1>
 
-<p align="center"><strong>Same Pi. Editable conversations.</strong></p>
+<p align="center"><strong>Built on Pi. Editable conversations.</strong></p>
 
 <p align="center">
   <a href="#quickstart">Quickstart</a> ·
@@ -15,7 +15,7 @@
   <a href="docs/usage.md">Usage guide</a>
 </p>
 
-Pilcrow is a profile for [Pi](https://pi.dev/). It keeps Pi’s terminal UI, model setup, sessions, skills, and extensions. The model starts with two tools: Bash and Codemode.
+Pilcrow is a terminal coding agent built on [Pi](https://pi.dev/). It uses Pi’s terminal UI, profiles, and session format, and lets the model revise its conversation history without overwriting the original messages. By default, the model has two tools: Bash and Codemode.
 
 ## Quickstart
 
@@ -39,24 +39,26 @@ Then start Pilcrow in your project:
 pc
 ```
 
-Already using Pi? Pilcrow uses the same profile at `~/.pi/agent/`. Otherwise, use `/login` and `/model` in the terminal UI. Use `--agent-dir <path>` for a separate profile.
+By default, `pc` uses the same Pi profile as `pi` (`~/.pi/agent/`), including your model settings, sign-in, and saved sessions. If you’re new to Pi, use `/login` and `/model` in the terminal UI. To use a different profile, pass `--agent-dir <path>`.
 
 <details>
 <summary>Platform and runtime details</summary>
 
 - **Optional dependencies:** Keep them enabled for the native Bash addon.
 - **Release platforms:** macOS arm64 and Linux arm64. Windows (including `/restart`) and x64 are not qualified for this release.
-- **Runtime:** Bun runs the agent. Python 3.9+ is only needed for Python cells. No separate Pi or OMP install is required.
+- **Runtime:** Bun runs the agent. Python 3.9+ is only needed for Python cells. No separate install of Pi or Oh My Pi is required.
 
 </details>
 
 ## What changes from Pi
 
-**The conversation is editable.** Model Bash and Codemode can rewrite earlier messages through a working JSON file. The edited branch reopens in stock Pi from the same session file. Original history remains, and Pi’s automatic compaction stays on.
+**The model can revise its conversation history.** Through Bash or Codemode, it can replace, reorder, or summarize earlier messages. Accepted edits change what the model sees next, not what’s already on screen. The original history remains available in the session tree, and Pi’s automatic compaction still runs. After exiting `pc`, you can [reopen the edited branch in stock Pi 1.10.0](docs/usage.md#context-and-diagnostics) using the same profile and session file.
 
-**Bash and Codemode share a shell.** Direct Bash and `sh()` inside Codemode share live variables, aliases, and functions. JavaScript and Python keep their own bindings. Codemode shows source and nested calls in one terminal row; press `Ctrl+O` to expand it.
+**Bash and Codemode share a shell.** Bash calls and `sh()` inside Codemode share variables, aliases, and functions for the life of the shell. Codemode runs JavaScript and Python, each with its own bindings across cells. Its tool row shows code and output; press `Ctrl+O` to expand it with Pi’s default keybindings. Standard Pi themes also show nested tool activity.
 
-**Tools are available on demand.** Codemode can discover permitted Pi extension and MCP tools with `api()` and call them from a cell. Pi’s `defaultTools` still controls selection, and `codemode.mode: "only"` keeps script-callable tools behind Codemode. The Bash and Eval runtimes come from [Oh My Pi](https://github.com/can1357/oh-my-pi).
+**Codemode can discover tools on demand.** Use `api()` inside a cell to discover permitted Pi extension and MCP tools. Pi’s `defaultTools` still controls which tools start active. In [Codemode’s `only` mode](docs/usage.md#bash-and-codemode), tools callable from a cell aren’t offered directly to the model. The shell and code execution runtimes come from [Oh My Pi](https://github.com/can1357/oh-my-pi).
+
+Pilcrow uses Pi’s skill and extension discovery. Some extensions that override the model prompt, provider requests, tools, or compaction [may not be compatible](docs/usage.md#skills-extensions-and-mcp).
 
 > **Not a sandbox.** Bash, Codemode, and extensions run with your local permissions. Only run Pilcrow in workspaces you trust and enable extensions and MCP servers you trust.
 
@@ -68,7 +70,7 @@ pc -p 'Explain how this project starts' # Run one prompt and exit
 pc --resume                             # Pick a saved session
 ```
 
-Run the install command again to upgrade. Switching from `pihand`? Keep `ph` installed and [open the same Pi sessions in `pc`](docs/usage.md#switching-from-pihand). Use `pc --help` for all options or see the [usage guide](docs/usage.md) for tool access, profile isolation, and what survives a session reopen.
+Switching from `pihand`? You can [resume the same Pi sessions in `pc`](docs/usage.md#switching-from-pihand) without keeping `ph` installed. Use `pc --help` for command-line options or see the [usage guide](docs/usage.md) for tool access, profile isolation, and what survives a session reopen.
 
 ## Development
 
