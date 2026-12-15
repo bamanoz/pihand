@@ -57,7 +57,7 @@ By default, `pc` uses the same Pi profile as `pi` (`~/.pi/agent/`), including yo
 
 </details>
 
-Prefer a container? [Run the versioned Docker Hub image](docs/docker.md), or build it locally.
+Prefer a container? [Run Pilcrow from Docker Hub](docs/docker.md) on Linux arm64 or amd64, or build it locally.
 
 ## What changes from Pi
 

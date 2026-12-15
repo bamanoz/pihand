@@ -2,19 +2,19 @@
 
 [Back to the README](../README.md) · [Profiles and sessions](usage.md#profiles-and-sessions) · [Maintainer release checklist](releasing.md#publish-the-versioned-docker-hub-image)
 
-[`valerysidorin/pilcrow:0.5.0`](https://hub.docker.com/r/valerysidorin/pilcrow/tags?name=0.5.0) is public on Docker Hub. The OCI index contains `linux/arm64` and `linux/amd64` images and resolves to `sha256:fac90cc01c265680b64dc84c0116bdfb03d6db9a1512c3c6137a2f7e5e4fd8c9`. Native ARM64 was tested before publication; native AMD64 and clean pull-and-run checks were not completed for 0.5.0.
+[`valerysidorin/pilcrow:latest`](https://hub.docker.com/r/valerysidorin/pilcrow/tags?name=latest) points to the stable Pilcrow image on Docker Hub for `linux/arm64` and `linux/amd64`. The image runs `pc` as a non-root user on Debian with Bun, Bash, Git, Python, and ripgrep.
 
-The image runs `pc` as a non-root user on Debian with Bun, Bash, Git, Python, and ripgrep. Use the versioned tag in the examples below; no `latest` tag is published.
+Use `latest` to follow stable releases. The examples use `--pull=always` so Docker checks the registry instead of reusing a stale local tag. For reproducible deployments, choose an immutable version tag from [Docker Hub tags](https://hub.docker.com/r/valerysidorin/pilcrow/tags) or pin the OCI index by digest (`valerysidorin/pilcrow@sha256:<digest>`).
 
 ## Run Pilcrow
 
 On macOS or Linux, open a terminal in the project you want Pilcrow to work on:
 
 ```sh
-docker run --rm -it \
+docker run --pull=always --rm -it \
   -v pilcrow-profile:/home/bun/.pi/agent \
   -v "$PWD:/workspace:ro" \
-  valerysidorin/pilcrow:0.5.0
+  valerysidorin/pilcrow:latest
 ```
 
 The image starts `pc` in `/workspace`. Use `/login` on the first run to configure a model provider. Docker creates the named volume `pilcrow-profile` if needed. The container runs with `HOME=/home/bun`, so Pilcrow finds its default profile (`~/.pi/agent`) in that volume. Settings, provider sign-in and default sessions survive container replacement. `--rm` removes the container, not the volume. Nothing is imported from your host Pi profile.
@@ -24,10 +24,10 @@ The image starts `pc` in `/workspace`. Use `/login` on the first run to configur
 Reuse the same profile volume, host project and container working directory. To continue the latest session, run:
 
 ```sh
-docker run --rm -it \
+docker run --pull=always --rm -it \
   -v pilcrow-profile:/home/bun/.pi/agent \
   -v "$PWD:/workspace:ro" \
-  valerysidorin/pilcrow:0.5.0 pc --continue
+  valerysidorin/pilcrow:latest pc --continue
 ```
 
 Use `pc --resume` to pick a session or `pc --session <path|id>` to select one explicitly. Use a distinct profile volume for each unrelated workspace if you mount them all at `/workspace`; otherwise their sessions share a container working-directory identity. To open a shell instead, put `bash` after the image name.
@@ -40,17 +40,18 @@ Networking is available as configured by Docker. Credentials saved in the select
 
 ## Build locally instead
 
-If you prefer a local build, run this once from the Pilcrow checkout with Docker and `curl` available. The temporary build context contains only the release tarball, not the checkout or your credentials. The project-root [Dockerfile](../Dockerfile) checks the tarball’s SHA-256 before installing it and pins the Bun base by digest.
+From a release checkout, with Docker, Node.js, and `curl` available, download the npm tarball that matches that checkout. The build context contains only the tarball, not the checkout or your credentials. The [Dockerfile](../Dockerfile) checks the tarball’s SHA-256 before installing it and pins the Bun base by digest.
 
 ```sh
 (
   set -eu
+  version=$(node -p 'require("./package.json").version')
   context=$(mktemp -d)
   trap 'rm -rf "$context"' EXIT
-  curl -fsSL https://registry.npmjs.org/@bamanoz/pilcrow/-/pilcrow-0.5.0.tgz \
+  curl -fsSL "https://registry.npmjs.org/@bamanoz/pilcrow/-/pilcrow-${version}.tgz" \
     -o "$context/pilcrow.tgz"
-  docker build -f "$PWD/Dockerfile" -t pilcrow-local:0.5.0 "$context"
+  docker build -f "$PWD/Dockerfile" -t pilcrow-local:checkout "$context"
 )
 ```
 
-Use `pilcrow-local:0.5.0` in place of the public image in the examples above.
+To run the local image, use `pilcrow-local:checkout` and replace `--pull=always` with `--pull=never` in the examples. If the matching npm tarball is not public or the recipe rejects its checksum, use the public image instead of bypassing verification.
