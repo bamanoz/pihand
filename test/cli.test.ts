@@ -8,13 +8,22 @@ import { fixture, text, toolCall } from './fixture-provider.js';
 
 test('PH-01 top-level help uses pc and preserves the Pi profile override', async (t) => {
   const f = await fixture(t);
-  const run = await f.command(['--help']);
-  assert.equal(run.code, 0, run.stderr);
-  assert.match(run.stdout, /^pc - Pilcrow\b/m);
-  assert.match(run.stdout, /^  pc \[options\]/m);
-  assert.match(run.stdout, /^  pc mcp <command>/m);
-  assert.match(run.stdout, /PI_CODING_AGENT_DIR/);
-  assert.doesNotMatch(run.stdout, /^  (?:pi|ph|pilcrow) \[options\]/m);
+  for (const color of ['0', '1']) {
+    const run = await f.command(['--help'], { env: { FORCE_COLOR: color } });
+    assert.equal(run.code, 0, run.stderr);
+    if (color === '1') assert.match(run.stdout, /\x1b\[[\d;]*mBuilt-in Tool Names:/);
+    const help = run.stdout.replace(/\x1b\[[\d;]*m/g, '').replace(/\r\n/g, '\n');
+    assert.match(help, /^pc - Pilcrow\b/m);
+    assert.match(help, /^  pc \[options\]/m);
+    assert.match(help, /^  pc mcp <command>/m);
+    assert.match(help, /PI_CODING_AGENT_DIR/);
+    assert.doesNotMatch(help, /^  (?:pi|ph|pilcrow) \[options\]/m);
+    const toolNames = help.match(/^Built-in Tool Names:\n((?: {2}[^\n]+\n)+)/m)?.[1];
+    assert.deepEqual(toolNames?.trim().split('\n').map(line => line.trim().split(/\s+/)[0]), ['bash', 'codemode']);
+    assert.match(help, /^  pc --no-mcp --tools bash,codemode$/m);
+    assert.match(help, /^  pc --tools bash,codemode,"mcp__radius__\*"$/m);
+    assert.doesNotMatch(help, /Read-only mode|--tools read,|--tools \+codemode/);
+  }
 });
 
 const manifest = async () => JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
