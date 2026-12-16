@@ -1,5 +1,23 @@
 scopes:
   current:
+    PH-38.no-mcp-server:
+      evidence:
+        - "node-test::test/bash-mcp.test.ts::PH-38 no-mcp keeps built-in servers stopped across session replacement"
+    PH-38.no-mcp-routes:
+      evidence:
+        - "node-test::test/bash-mcp.test.ts::PH-38 no-mcp leaves neither nested built-in MCP route"
+    PH-39.native-cache-mode:
+      evidence:
+        - "node-test::test/resume.test.ts::PH-39 session status honors the native cache warming mode"
+    PH-09.native-threshold-policy:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-09 threshold compaction follows the native setting"
+    PH-09.native-overflow-policy:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-09 overflow recovery follows the native setting"
+    PH-09.manual-compact-while-off:
+      evidence:
+        - "node-test::test/context-transcript.test.ts::PH-09 manual compaction remains available when automatic compaction is off"
     PH-01.cli-help:
       evidence:
         - "node-test::test/cli.test.ts::PH-01 top-level help uses pc and preserves the Pi profile override"
@@ -242,6 +260,9 @@ scopes:
       evidence:
         - "node-test::test/terminal-theme.test.ts::PH-32 observes owned tool presentation without user content"
   publish-dockerhub-image:
+    PH-35.release-0.7.0-matrix:
+      evidence:
+        - "node-test::test/docker-release.test.ts::PH-35 qualifies both exact 0.7.0 Docker children without an amd64 runtime pass"
     PH-35.release-denial:
       evidence:
         - "node-test::test/docker-release.test.ts::PH-35 gate denies unsafe Docker Hub promotion and reports the preflight failure"

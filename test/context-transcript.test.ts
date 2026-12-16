@@ -531,3 +531,74 @@ test('PH-25 scopes the canonical Bash context path to eligible invocations', asy
   assert.equal(probe.status, 0, probe.stderr);
   assert.equal(probe.stdout, 'unset:ambient-value');
 });
+
+test('PH-09 threshold compaction follows the native setting', async t => {
+  for (const enabled of [undefined, false] as const) {
+    const f = await fixture(t, {model:{contextWindow:3200,maxTokens:512},settings:{compaction:{enabled,reserveTokens:800,keepRecentTokens:100}}});
+    const code = js.replace('"REWRITTEN_PREFIX"','"REWRITTEN_PREFIX ".repeat(1500)')
+      .replace(']}]; await fs.writeFile',']},{role:"user",content:[{type:"text",text:"RECENT_TRIAL ".repeat(75)}]}]; await fs.writeFile');
+    f.script(toolCall('threshold-policy','codemode',{language:'js',code}));
+    if (enabled === false) f.script(text('NOT_COMPACTED'));
+    else f.script(text('THRESHOLD_POLICY_SUMMARY'), request => {
+      if (!JSON.stringify(request.messages).includes('THRESHOLD_POLICY_SUMMARY')) return text('SPLIT_POLICY_SUMMARY');
+      return text('AFTER_THRESHOLD_POLICY');
+    }, text('AFTER_THRESHOLD_POLICY'));
+    const run = await f.run('THRESHOLD_POLICY');
+    assert.equal(run.code,0,run.stderr);
+    assert.equal(run.events.some(e => e.type === 'compaction_start' && e.reason === 'threshold'), enabled !== false);
+    assert.equal((await f.entries()).some(e => e.type === 'compaction' && e.summary.includes('THRESHOLD_POLICY_SUMMARY')), enabled !== false);
+    if (enabled === false) assert.equal(f.requests.length, 2);
+  }
+});
+
+test('PH-09 overflow recovery follows the native setting', async t => {
+  for (const enabled of [undefined, false] as const) {
+    const f = await fixture(t, {settings:{compaction:{enabled,reserveTokens:1024,keepRecentTokens:50}}});
+    const overflow = providerError('context_length_exceeded', 'maximum context length exceeded');
+    f.script(text('OLD_OVERFLOW_REPLY'), overflow);
+    if (enabled !== false) f.script(request => {
+      assert.match(JSON.stringify(request.messages), /OLD_OVERFLOW_CONTEXT/);
+      return text('OVERFLOW_POLICY_SUMMARY');
+    }, request => {
+      assert.match(JSON.stringify(request.messages), /RECENT_OVERFLOW_CONTEXT/);
+      return text('OVERFLOW_POLICY_PREFIX_SUMMARY');
+    }, request => {
+      assert.match(JSON.stringify(request.messages), /OVERFLOW_POLICY_SUMMARY/);
+      return overflow;
+    });
+    const run = await f.run(['OLD_OVERFLOW_CONTEXT '.repeat(250), 'RECENT_OVERFLOW_CONTEXT '.repeat(250)]);
+    const compact = run.events.filter(e => e.type === 'compaction_start' || e.type === 'compaction_end');
+    const summaries = (await f.entries()).filter(e => e.type === 'compaction');
+    const lastAssistant = run.events.findLast(e => e.type === 'message_end' && e.message.role === 'assistant');
+    assert.ok(lastAssistant?.type === 'message_end' && lastAssistant.message.role === 'assistant', run.stderr);
+    assert.equal(lastAssistant.message.stopReason, 'error');
+    assert.match(lastAssistant.message.errorMessage ?? '', /maximum context length exceeded/);
+    assert.equal(f.requests.length, enabled === false ? 2 : 5, JSON.stringify(compact));
+    if (enabled === false) {
+      assert.deepEqual(compact, []);
+      assert.deepEqual(summaries, []);
+    } else {
+      assert.deepEqual(compact.filter(e => e.type === 'compaction_start').map(e => e.reason), ['overflow']);
+      assert.deepEqual(compact.filter(e => e.type === 'compaction_end' && e.willRetry).map(e => e.reason), ['overflow']);
+      // Pi can suppress a second compaction_end when the retry and the compaction entry
+      // share a millisecond. The terminal error, request count and saved summary prove the outcome.
+      assert.equal(summaries.length, 1);
+      assert.match(summaries[0].summary, /OVERFLOW_POLICY_SUMMARY/);
+    }
+  }
+});
+
+test('PH-09 manual compaction remains available when automatic compaction is off', async t => {
+  const f = await fixture(t, {settings:{compaction:{enabled:false,reserveTokens:1024,keepRecentTokens:50}}});
+  f.script(text('OLD_MANUAL_REPLY'), text('RECENT_MANUAL_REPLY'), text('MANUAL_POLICY_SUMMARY'));
+  assert.equal((await f.run('OLD_MANUAL_CONTEXT '.repeat(250))).code, 0);
+  assert.equal((await f.run('RECENT_MANUAL_CONTEXT '.repeat(250))).code, 0);
+  const rpc = await rpcFor(f);
+  t.after(() => rpc.stop());
+  await rpc.start();
+  assert.equal((await rpc.getState()).autoCompactionEnabled, false);
+  await rpc.compact();
+  assert.equal((await rpc.getState()).autoCompactionEnabled, false);
+  assert.equal(f.requests.length, 3);
+  assert.ok((await f.entries()).some(e => e.type === 'compaction' && e.summary.includes('MANUAL_POLICY_SUMMARY')));
+});

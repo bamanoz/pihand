@@ -94,7 +94,7 @@ async function runCli() {
       mainHelp = parsed.help === true;
       working = !parsed.help && !parsed.version && parsed.listModels === undefined && !parsed.export;
       if (parsed.noTools || parsed.noBuiltinTools || parsed.noExtensions ||
-          parsed.noMcp || parsed.systemPrompt !== undefined || parsed.appendSystemPrompt?.length || parsed.promptTemplates?.length) {
+          parsed.systemPrompt !== undefined || parsed.appendSystemPrompt?.length || parsed.promptTemplates?.length) {
         fail('Tool, prompt, and resource overrides are not supported by the Pilcrow profile.');
       }
       if (parsed.extensions?.includes('builtin:codemode')) fail('Pilcrow supplies its own codemode replacement; builtin:codemode is not supported.');

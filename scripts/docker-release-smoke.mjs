@@ -90,7 +90,7 @@ async function fixture(phase, version) {
 
 async function run(args) {
   const [context, platform, image, scratch, version] = args;
-  assert.ok(args.length === 5 && context && ['linux/arm64', 'linux/amd64'].includes(platform) && digest(image) && scratch && version === '0.5.0', 'usage: node scripts/docker-release-smoke.mjs CONTEXT PLATFORM IMAGE_CONFIG_DIGEST SCRATCH_ROOT 0.5.0');
+  assert.ok(args.length === 5 && context && ['linux/arm64', 'linux/amd64'].includes(platform) && digest(image) && scratch && ['0.5.0', '0.7.0'].includes(version), 'usage: node scripts/docker-release-smoke.mjs CONTEXT PLATFORM IMAGE_CONFIG_DIGEST SCRATCH_ROOT VERSION (0.5.0 or 0.7.0)');
   const runId = randomUUID();
   const started = performance.now();
   const tag = 'pc-release-smoke-' + runId;

@@ -475,3 +475,20 @@ test('PH-30 pc continues a native Pi session without profile migration', { skip:
   assert.deepEqual(await readFile(join(f.agentDir, 'settings.json')), settings);
   assert.deepEqual(await readFile(join(f.agentDir, 'models.json')), models);
 });
+
+test('PH-39 session status honors the native cache warming mode', pty, async t => {
+  for (const mode of ['off', 'streaming', undefined] as const) {
+    const f = await fixture(t, { settings: mode === undefined ? {} : { cacheWarming: mode } });
+    f.script(text('RESUME_FIXTURE_READY'));
+    const readMode = setup + String.raw`
+see "RESUME_FIXTURE_READY"
+drain 1
+send -- "/session\r"
+see "Cache Warming"
+see "Mode:"
+see " ${mode ?? 'idle'}"
+quit
+`;
+    await runTui(f, prompt, readMode);
+  }
+});

@@ -30,7 +30,5 @@ export function installProfileSettings(SettingsManager: typeof PiSettingsManager
       const settings = getProjectSettings.call(this);
       return { ...settings, extensions: [...(settings.extensions ?? []), '-builtin:codemode'] };
     },
-    getCompactionEnabled: () => true,
-    getCacheWarmingMode: () => 'off',
   });
 }

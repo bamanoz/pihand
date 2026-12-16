@@ -12,3 +12,7 @@ The verified immutable target already resolves to `sha256:27bc5612e3c4bde0774a5d
 ## Approved first promotion
 
 The operator approved promoting the existing index to `latest` without a native AMD64 check for this release only. Anonymous manifest and full blob verification and the emulated AMD64 smoke are separate evidence, not native qualification. The protected version tag and the native requirements for subsequent promotions are unchanged.
+
+## 0.7.0 release qualification amendment
+
+Use the [0.7.0 qualification plan](../standalone-binary-delivery/release-0.7.0.md#docker-hub) for the exact stable `0.7.0` alias. This is a separate release-specific exception, not a reuse or extension of the first promotion. Complete the `0.7.0` public version checks first. Alias destination, authorization, exact-index copy, no versioned-tag writes and anonymous readback requirements are unchanged.

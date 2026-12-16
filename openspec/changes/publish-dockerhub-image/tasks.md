@@ -17,3 +17,9 @@ Publication checkpoint (one-time operator exception): `0.5.0` was published and 
 - [ ] 2.2 Verify the public tag/index digest and its two child manifests. Make unauthenticated clean pulls by digest and run each downloaded platform image on a matching runner; compare both versions to the npm artifact.
 - [ ] 2.3 After the public checks succeed, update README, Docker and release docs with the exact tag/digest, platform matrix and persistent profile launch. Validate the OpenSpec delta and execute the relevant evidence; account for any unrelated draft validation failures separately.
 - [ ] 2.4 Retain the sanitized release receipt and verify cleanup of task-owned builder, containers, volumes and scratch files. Preserve existing local images and user profiles.
+
+## 0.7.0 release qualification amendment
+
+- [x] Apply the approved [0.7.0 Docker policy](../standalone-binary-delivery/release-0.7.0.md#docker-hub) to the local gate. Keep the smoke runner native-only and exercise the PH-35 receipt and denial cases and the nonmatching engine denial without registry writes.
+- [ ] Verify both exact OCI candidates and retain actual Linux arm64 acceptance and Linux amd64 `not_run` separately.
+- [ ] For separately authorized publication, attest the exact public index and both children, both clean anonymous pulls and the downloaded native arm64 run. Do not runtime-test amd64 for this release.

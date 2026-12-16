@@ -11,6 +11,7 @@ export const targets = Object.freeze({
 });
 export const checks = Object.freeze(['standalone-cli', 'standalone-python']);
 const name = '@bamanoz/pilcrow';
+const windowsRuntimeExceptions = new Set(['0.6.0', '0.7.0']);
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const commitPattern = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
@@ -50,10 +51,10 @@ export async function matrix(npmReceipt, standaloneDir) {
     if (build?.name !== name || build.version !== npm.version || build.commit !== npm.commit || build.lockSha256 !== npm.lockSha256 ||
         build.target !== target || build.artifact !== artifact || build.mode !== 'candidate' || build.acceptance !== 'not_run' ||
         !token(build.bun) || !npm.dependencies?.['@oh-my-pi/pi-natives'] || build.native !== npm.dependencies['@oh-my-pi/pi-natives']) deny('candidate_mismatch');
-    if (target === 'windows-x64' && npm.version === '0.6.0') {
+    if (target === 'windows-x64' && windowsRuntimeExceptions.has(npm.version)) {
       await verifyBytes(root, artifact, build.sha256);
       standalone.push({ target, artifact, sha256: build.sha256, toolchain: { bun: build.bun, native: build.native },
-        evidence: { result: 'not_run', exception: '0.6.0-windows-runtime' } });
+        evidence: { result: 'not_run', exception: `${npm.version}-windows-runtime` } });
       continue;
     }
     const evidence = await receipt(join(root, artifact + '.acceptance.json'));

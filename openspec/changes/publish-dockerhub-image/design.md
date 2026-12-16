@@ -31,3 +31,7 @@ The operator explicitly directed publication of the exact retained two-platform 
 ## Failure and cleanup
 
 Do not promote a failed candidate or retry uncertain pushes blindly: resolve the remote tag/digest before a retry. If download-back fails after push, retain the observed state and do not announce the release or delete/overwrite the public tag automatically. Correct a known bad release through a separately authorized version/recovery plan. Check host and Docker VM disk before building. Use named, attributable temporary build/pull resources; remove and verify only those resources, never shared caches, user containers or profile volumes.
+
+## 0.7.0 release qualification amendment
+
+Use the [0.7.0 qualification plan](../standalone-binary-delivery/release-0.7.0.md#docker-hub) for this exact stable version. It preserves both manifests, exact identity, registry protections and anonymous pull verification, but omits both candidate and downloaded Linux amd64 runtime tests and does not require emulation. Native Linux arm64 acceptance remains mandatory. The historical `0.5.0` procedure and outcomes above are unchanged.

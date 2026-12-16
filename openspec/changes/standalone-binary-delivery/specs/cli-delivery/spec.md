@@ -24,8 +24,8 @@ Once standalone delivery is enabled, every stable release MUST pass the local ma
 <!-- focused-spec:id=PH-34.release-verified-matrix -->
 #### Scenario: A standalone-enabled release has a complete verified matrix
 
-- **WHEN** the release operator supplies the npm candidate and the exact standalone candidates for macOS arm64, Linux arm64 glibc, and Windows x64 with successful acceptance on each actual target, or the explicitly approved 0.6.0 Windows runtime exception
-- **THEN** the local release gate records one source commit and version, artifact names, SHA-256 digests, build toolchain and per-target evidence, without tagging or publishing by default; for 0.6.0 the Windows archive remains mandatory and runtime checks are reported as not run, never as passed
+- **WHEN** the release operator supplies the npm candidate and the exact standalone candidates for macOS arm64, Linux arm64 glibc, and Windows x64 with successful acceptance on each actual target, or the explicitly approved Windows runtime exception for the exact stable version `0.6.0` or `0.7.0`
+- **THEN** the local release gate records one source commit and version, artifact names, SHA-256 digests, build toolchain and per-target evidence, without tagging or publishing by default; for either excepted version the exact Windows archive and SHA-256, version and commit checks remain mandatory, but Windows runtime checks (including ConPTY) are not required and are reported as `not_run`, never as passed
 - **AND** a separately authorized publication uses those files on the matching GitHub Release and checks that downloaded public artifacts match their verified digests; the npm channel remains separate.
 
 <!-- focused-spec:id=PH-34.release-incomplete-matrix -->

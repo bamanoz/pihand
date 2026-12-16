@@ -5,8 +5,10 @@ import { mkdir, rename, writeFile } from 'node:fs/promises';
 import { delimiter, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { RpcClient } from '@earendil-works/pi-coding-agent';
 import test, { type TestContext } from 'node:test';
-import { evalCell, fixture, readJsonl, text, toolCall, type FixtureRun, type WireRequest } from './fixture-provider.js';
+import { bunRpcEnvironment, evalCell, fixture, readJsonl, text, toolCall, type FixtureRun, type WireRequest } from './fixture-provider.js';
 
 const service = 'fixture-local';
 const native = 'mcp__fixture_local__echo';
@@ -295,4 +297,55 @@ test('PH-27 Bash MCP and transcript rewrite finish once under Bun', async t => {
   assert.deepEqual((await f.receipts()).filter(e => e.event === 'call').map(e => e.value), ['one-effect']);
   assert.match(JSON.stringify(f.requests.at(-1)?.messages), /IPC_REWRITE_ACCEPTED/);
   assert.match(JSON.stringify(await f.entries()), /IPC_REWRITE_ACCEPTED/);
+});
+
+test('PH-38 no-mcp keeps built-in servers stopped across session replacement', async t => {
+  const control = await setup(t, { exposure: 'direct' });
+  control.script(request => {
+    assert.ok(request.tools?.some(tool => tool.function.name === native));
+    return text('SESSION_DONE');
+  });
+  checkRun(await control.run('Check native MCP.'));
+  assert.ok((await control.receipts()).some(entry => entry.event === 'start'));
+
+  const f = await setup(t, { exposure: 'direct' });
+  const launcher = process.env.PILCROW_BIN ?? fileURLToPath(new URL('../bin/pilcrow.js', import.meta.url));
+  const rpc = new RpcClient({ cliPath: launcher, cwd: f.cwd, env: await bunRpcEnvironment(f, launcher),
+    args: [...f.modelArgs, '--session-dir', f.sessionDir, '--session', f.session, '--no-mcp'] });
+  t.after(() => rpc.stop());
+  await rpc.start();
+  for (let index = 0; index < 2; index++) {
+    assert.ok(!(await rpc.getCommands()).some(command => command.name === 'mcp'));
+    f.script(request => {
+      assert.deepEqual(request.tools?.map(tool => tool.function.name), ['bash', 'codemode']);
+      return text('SESSION_DONE');
+    });
+    const idle = rpc.waitForIdle(5000);
+    await rpc.prompt('Check MCP opt-out.');
+    await idle;
+    if (index === 0) assert.equal((await rpc.newSession()).cancelled, false);
+  }
+  await rpc.stop();
+  assert.equal(f.requests.length, 2);
+  assert.deepEqual(await f.receipts(), []);
+});
+
+test('PH-38 no-mcp leaves neither nested built-in MCP route', async t => {
+  for (const disabled of [false, true]) {
+    const f = await setup(t);
+    f.script(bash('shell-mcp', call('from-bash')), evalCell('code-mcp', `print((await api()).includes('${native}')); print((await tool.${native}({value:'from-code'})).structuredContent.value);`), text('SESSION_DONE'));
+    const run = await f.run('Use both nested routes.', disabled ? ['--no-mcp'] : []);
+    checkRun(run);
+    if (disabled) {
+      noHint(f.requests);
+      assert.doesNotMatch(output(run, 'shell-mcp').output, /FIXTURE_RESULT_MARKER|from-bash/);
+      assert.match(output(run, 'code-mcp').output, /false/);
+      assert.doesNotMatch(output(run, 'code-mcp').output, /from-code/);
+      assert.deepEqual(await f.receipts(), []);
+    } else {
+      assert.match(output(run, 'shell-mcp').output, /FIXTURE_RESULT_MARKER/);
+      assert.match(output(run, 'code-mcp').output, /true\s+from-code/);
+      assert.deepEqual((await f.receipts()).filter(entry => entry.event === 'call').map(entry => entry.value), ['from-bash', 'from-code']);
+    }
+  }
 });

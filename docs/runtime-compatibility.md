@@ -18,6 +18,18 @@ Pilcrow's [working launcher](../src/startup/run.ts) constructs that same `Intera
 
 For upstream behavior comparisons, verify the package versions resolved by the executable under review. The manifest and lockfile identify the intended source build, not what an existing ignored `node_modules` contains. Do not mix installed-launcher and checkout dependency observations.
 
+### What the Pilcrow profile changes
+
+Pilcrow uses Pi’s native settings and resource loaders, but using the same profile is not the same as honoring every setting or CLI flag. The [profile settings adapter](../src/startup/profile-settings.ts) changes effective getters in the current process without editing profile files. It supplies the `bash`/`codemode` default and excludes Pi’s built-in Codemode. The [CLI entry](../bin/pilcrow.ts) also disables prompt templates and rejects some stock switches, including `--no-extensions` and system-prompt overrides. The [extension contract](../openspec/specs/pi-extensions/spec.md) lists the limits for extensions that replace model-facing behavior.
+
+MCP routing and `--no-mcp` are separate. The [working launcher](../src/startup/session-runtime.ts) loads Pi’s MCP extension; its default `codemode` exposure does not declare individual MCP tools to the model. Explicit `direct` and `deferred` exposure follow Pi’s rules, and a selected `tool_search` can also promote eligible `codemode` tools. Disabling host tools does not create a direct route. The [Bash bridge](../src/bash/mcp.ts) uses the same live Pi session. `--no-mcp` disables only Pi’s built-in MCP integration for the invocation, including replacement sessions; it leaves profiles, independent extensions, and standalone `pc mcp` management commands alone.
+
+Pilcrow honors Pi’s `cacheWarming` setting (default `idle` in Pi 1.10.0). Warming can issue paid requests on eligible models; `off` does not disable normal provider prompt caching. See the effective mode in `/session`.
+
+Pi 1.10.0 enables both automatic threshold compaction and automatic compact-and-retry after overflow by default. With `compaction.enabled: false`, Pi skips both; manual `/compact` still works with compactable history. Pilcrow supplies the working transcript and observes compaction for diagnostics, but does not override Pi’s [compaction or overflow policy](../openspec/specs/context-management/spec.md#requirement-ph-09--native-safety-net).
+
+The working launcher assembles session selection, project trust, and built-ins on top of the SDK; this does not automatically inherit new behavior from stock `pi.main()`. For example, Pi 1.10.0’s implicit llama.cpp registration is absent in Pilcrow. Compatibility claims for a new Pi pin must distinguish the shared profile format, the effective settings and extension behavior, and the CLI paths actually exercised.
+
 ### UI customization without overriding settings
 
 Keep user-configurable presentation (theme, keybindings, startup visibility, padding, and TUI mode) under Pi's existing settings. Use the active theme when drawing new UI rather than switching it. Settings can load a user extension, but that is distinct from a native setting for the element an extension draws.

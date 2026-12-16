@@ -53,17 +53,27 @@ Malformed or stale edits, invalid or incomplete tool groups, and edits from fail
 - **THEN** only the successful edit is visible and persisted
 
 ### Requirement: PH-09 · Native safety net
-Pi’s native context compaction and overflow recovery MUST remain enabled.
+
+Pilcrow MUST delegate automatic threshold compaction and context overflow recovery to Pi, honoring the effective native settings and defaults without overriding them or adding a separate compaction or recovery policy. Manual compaction MUST remain available under Pi’s normal rules. Native compaction MUST continue to consume the working projection specified by PH-25.
 
 #### Scenario: Native safety net contract
-- **WHEN** the applicable conditions below arise
-- **THEN** the following behavior applies:
+- **WHEN** Pi evaluates the current working projection or receives a provider context overflow
+- **THEN** its native settings and compaction policy govern the outcome without a Pilcrow override or separate recovery path
 
-Given a session near its context threshold, Pi's native threshold compaction still works. Given the provider's explicit `context_length_exceeded` error and a compactable history, Pi can compact and retry the run once; a repeated overflow terminates that recovery. No Pilcrow mechanism disables or replaces these safeguards. Pi's recovery summary may itself take multiple provider requests.
+<!-- focused-spec:id=PH-09.native-threshold-policy -->
+#### Scenario: Native threshold compaction follows the effective setting
+- **WHEN** a session with compactable history crosses the native Pi threshold, with `compaction.enabled` unset or explicitly `false`
+- **THEN** Pi can automatically compact the history at its enabled default and does not trigger threshold compaction when the setting is `false`
 
+<!-- focused-spec:id=PH-09.native-overflow-policy -->
 #### Scenario: Pi handles an explicit context overflow
-- **WHEN** the provider rejects a request for context length and the history is compactable
-- **THEN** Pi can compact and retry once, and a repeated overflow terminates that recovery
+- **WHEN** the provider rejects a request with `context_length_exceeded` for a session with compactable history, with `compaction.enabled` unset or explicitly `false`
+- **THEN** at its enabled default, Pi can compact and retry the failed turn once; a repeated overflow ends recovery. With `false`, the overflow does not trigger automatic compaction or a recovery retry. A recovery summary can itself take multiple provider requests.
+
+<!-- focused-spec:id=PH-09.manual-compact-while-off -->
+#### Scenario: Manual compaction remains available when automatic compaction is off
+- **WHEN** the user requests native manual compaction with `compaction.enabled` set to `false` and the history is compactable
+- **THEN** Pi can compact the history without enabling either automatic path
 
 ### Requirement: PH-25 · Freely editable working transcript
 
