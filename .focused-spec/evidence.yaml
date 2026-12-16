@@ -2,10 +2,10 @@ scopes:
   current:
     PH-01.cli-help:
       evidence:
-        - "node-test::test/cli.test.ts::PH-01 top-level help uses ph and preserves the Pi profile override"
+        - "node-test::test/cli.test.ts::PH-01 top-level help uses pc and preserves the Pi profile override"
     PH-01.optional-python:
       evidence:
-        - "node-test::test/eval.test.ts::PH-01 missing Python does not disable ph, JS, or Bash"
+        - "node-test::test/eval.test.ts::PH-01 missing Python does not disable pc, JS, or Bash"
     PH-02.indexed-amber:
       evidence:
         - "node-test::test/resume.test.ts::PH-02 indexed color keeps the original amber mark"
@@ -19,10 +19,10 @@ scopes:
         - "node-test::test/resume.test.ts::PH-02 stops the startup sweep on fast exit"
     PH-02.quiet-startup:
       evidence:
-        - "node-test::test/resume.test.ts::PH-02 quiet startup hides the pihand mark"
+        - "node-test::test/resume.test.ts::PH-02 quiet startup hides the Pilcrow mark"
     PH-02.resume-hint:
       evidence:
-        - "node-test::test/resume.test.ts::the interactive quit hint resumes the same session through ph"
+        - "node-test::test/resume.test.ts::the interactive quit hint resumes the same session through pc"
     PH-02.tool-presentation:
       evidence:
         - "node-test::test/resume.test.ts::PH-02 styles model Bash and Codemode without changing their results"
@@ -31,7 +31,7 @@ scopes:
         - "node-test::test/resume.test.ts::PH-02 user extensions override Pilcrow presentation on startup and after reload"
     PH-02.wordmark:
       evidence:
-        - "node-test::test/resume.test.ts::PH-02 uses the pihand wordmark on Apple Terminal"
+        - "node-test::test/resume.test.ts::PH-02 uses the Pilcrow wordmark on Apple Terminal"
     PH-02.working-indicator:
       evidence:
         - "node-test::test/resume.test.ts::PH-02 shows the Pilcrow working indicator only during an active response"
@@ -76,7 +76,7 @@ scopes:
         - "node-test::test/codemode-settings.test.ts::PH-11 describes effective Codemode visibility and correlates denied direct calls"
     PH-11.diagnostics-rename:
       evidence:
-        - "node-test::test/cli.test.ts::PH-11 Pilcrow diagnostics honor canonical and legacy opt-in precedence"
+        - "node-test::test/cli.test.ts::PH-11 enables branded diagnostics only with the canonical opt-in"
     PH-11.eval-diagnostics:
       evidence:
         - "node-test::test/eval.test.ts::PH-18 bounds persisted activity and preserves shell failure, timeout and strict language tokens"
@@ -128,7 +128,8 @@ scopes:
         - "node-test::test/context-transcript.test.ts::PH-25 shares the cell path with nested Bash and removes it before the next request"
     PH-25.context-env-compat:
       evidence:
-        - "node-test::test/context-transcript.test.ts::PH-25 scopes both Bash context variable names to the same eligible invocation"
+        - "node-test::test/context-transcript.test.ts::PH-25 scopes the canonical Bash context path to eligible invocations"
+        - "node-test::test/context-transcript.test.ts::PH-25 shares the cell path with nested Bash and removes it before the next request"
     PH-25.crash-cleanup:
       evidence:
         - "node-test::test/transcript-cleanup.test.ts::PH-25 reaps a killed edit without touching a live session or native history"
@@ -191,13 +192,13 @@ scopes:
         - "node-test::test/context-transcript.test.ts::PH-25 gives both Codemode languages the same writable transcript and stock handoff"
         - "node-test::test/startup-output.test.ts::PH-26 keeps print and JSON output clean while extensions write"
         - "node-test::test/startup-output.test.ts::PH-26 keeps RPC startup and replacement output clean while extensions write"
-        - "node-test::test/resume.test.ts::the interactive quit hint resumes the same session through ph"
+        - "node-test::test/resume.test.ts::the interactive quit hint resumes the same session through pc"
     PH-28.bun-network:
       evidence:
         - "node-test::test/bun-runtime.test.ts::PH-28 Bun honors proxy bypass and idle timeout"
     PH-30.legacy-session:
       evidence:
-        - "node-test::test/resume.test.ts::PH-30 pc continues a pihand 0.3.0 session without profile migration"
+        - "node-test::test/resume.test.ts::PH-30 pc continues a native Pi session without profile migration"
     PH-31.automatic-default:
       evidence:
         - "node-test::test/terminal-theme.test.ts::PH-31 follows terminal appearance with the unsaved default across rebind"

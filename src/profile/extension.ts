@@ -84,7 +84,7 @@ export function profileExtension(pi: ExtensionAPI, { transcript, interactive = f
     return { block: true, reason: 'Call this tool from inside codemode.' };
   });
   pi.on('agent_start', () => {
-    finishRun = diagnostics.start('pihand.run');
+    finishRun = diagnostics.start('pilcrow.run');
     runOutcome = 'success';
   });
   pi.on('turn_start', () => {

@@ -56,7 +56,7 @@ In either Codemode language, `await api()` lists callable tools, `await api(name
 - **THEN** the permitted call runs and the denied call reports the policy failure without running
 
 <!-- focused-spec:id=PH-05.native-default-tools -->
-#### Scenario: Native selection resolves against pihand defaults
+#### Scenario: Native selection resolves against Pilcrow defaults
 - **WHEN** fresh sessions start with unset, plain, or modifier-only defaults in the profile and trusted project, with and without CLI selection
 - **THEN** ordinary provider requests show the effective Pi selection starting from the Pilcrow fallback, and untrusted project values do not affect it
 

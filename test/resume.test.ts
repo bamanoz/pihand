@@ -41,7 +41,7 @@ async function runTui(f: Awaited<ReturnType<typeof fixture>>, args: string[], sc
   return output;
 }
 
-test('the interactive quit hint resumes the same session through ph', { skip: !hasExpect && 'requires expect for a PTY' }, async (t) => {
+test('the interactive quit hint resumes the same session through pc', { skip: !hasExpect && 'requires expect for a PTY' }, async (t) => {
   const f = await fixture(t);
   const profile = join(f.root, 'separate profile');
   await cp(f.agentDir, profile, { recursive: true });
@@ -130,7 +130,7 @@ function brandSignal(raw: string, branch: string, outcome = 'success') {
   assert.equal(new Set(records.map(record => record.operation_id)).size, 1);
   assert.equal(new Set(records.map(record => record.run_id)).size, 1);
   assert.deepEqual(records.filter(record => record.signal === 'metric').map(record => record.name),
-    ['pihand_operations_total', 'pihand_operation_duration_ms']);
+    ['pilcrow_operations_total', 'pilcrow_operation_duration_ms']);
   assert.equal(records[3].event, 'operation_finished');
   assert.equal(records[1].value, 1);
   assert.equal(records[2].value, records[0].duration_ms);
@@ -356,7 +356,7 @@ exit [lindex [wait] 3]
   assert.ok(topRows(raw).length < 5);
 });
 
-test('PH-02 quiet startup hides the pihand mark', { skip: !hasExpect && 'requires expect for a PTY' }, async (t) => {
+test('PH-02 quiet startup hides the Pilcrow mark', { skip: !hasExpect && 'requires expect for a PTY' }, async (t) => {
   const f = await fixture(t, { settings: { quietStartup: true } });
   f.script(text('RESUME_FIXTURE_READY'));
   const output = await runTui(f, ['--no-approve', '--no-session', '--', 'Check quiet startup.'], quit,
@@ -365,7 +365,7 @@ test('PH-02 quiet startup hides the pihand mark', { skip: !hasExpect && 'require
   assert.deepEqual(operation(output, 'startup.brand'), []);
 });
 
-test('PH-02 uses the pihand wordmark on Apple Terminal',
+test('PH-02 uses the Pilcrow wordmark on Apple Terminal',
   { skip: (!hasExpect || process.platform !== 'darwin') && 'requires macOS and expect' }, async (t) => {
     const f = await fixture(t, { settings: { theme: 'pilcrow-dark' } });
     f.script(text('RESUME_FIXTURE_READY'));
@@ -451,20 +451,11 @@ test('PH-25 shows a terminal notice only for an accepted rewrite', { skip: !hasE
 });
 
 
-test('PH-30 pc continues a pihand 0.3.0 session without profile migration', { skip: !hasExpect && 'requires expect for a PTY' }, async t => {
+test('PH-30 pc continues a native Pi session without profile migration', { skip: !hasExpect && 'requires expect for a PTY' }, async t => {
   const f = await fixture(t);
-  const legacy = process.env.PILCROW_LEGACY_BIN;
-  if (legacy) {
-    const version = spawnSync(legacy, ['--version'], { env: f.env, encoding: 'utf8' });
-    assert.equal(version.stdout, '0.3.0\n');
-    f.script(text('LEGACY_REPLY'));
-    await runTui({ ...f, executable: legacy, args: [] }, ['--no-approve', '--no-context-files', '--session-dir', f.sessionDir, '--session', f.session, '--', 'Legacy prompt'], quit.replace('RESUME_FIXTURE_READY', 'LEGACY_REPLY'));
-    if (process.env.PILCROW_GENERATE_FIXTURE) await cp(f.session, process.env.PILCROW_GENERATE_FIXTURE);
-  } else {
-    const nativeFixture = await readFile(new URL('../../test/fixtures/pihand-0.3.0-session.jsonl', import.meta.url), 'utf8');
-    // Rebind only the synthetic fixture's cwd before the original-byte check.
-    await writeFile(f.session, nativeFixture.replace('"cwd":"/fixture/legacy-work"', () => '"cwd":' + JSON.stringify(f.cwd)));
-  }
+  const nativeFixture = await readFile(new URL('../../test/fixtures/native-pi-session.jsonl', import.meta.url), 'utf8');
+  // Rebind only the synthetic fixture's cwd before the original-byte check.
+  await writeFile(f.session, nativeFixture.replace('"cwd":"/fixture/legacy-work"', () => '"cwd":' + JSON.stringify(f.cwd)));
   const before = await readFile(f.session);
   const header = (await f.entries()).find(entry => entry.type === 'session');
   assert.ok(header);
@@ -474,7 +465,7 @@ test('PH-30 pc continues a pihand 0.3.0 session without profile migration', { sk
     assert.ok(request.messages.some(m => m.role === 'assistant' && m.content === 'LEGACY_REPLY'));
     return text('RESUME_FIXTURE_READY');
   });
-  const output = await runTui(f, ['--no-approve', '--agent-dir', f.agentDir, '--session-dir', f.sessionDir, '--session', f.session, '--', 'Continue.'], quit, undefined, legacy ? 2 : 1);
+  const output = await runTui(f, ['--no-approve', '--agent-dir', f.agentDir, '--session-dir', f.sessionDir, '--session', f.session, '--', 'Continue.'], quit);
   assert.match(output.replace(/\x1b\[[\d;]*m/g, ''), /To resume this session:\r?\npc --/);
   const after = await readFile(f.session);
   assert.ok(after.length > before.length);

@@ -39,7 +39,7 @@ test('PH-25 gives both Codemode languages the same writable transcript and stock
   await cli(f,pc,['--mode','json',...flags,'--','OLD_PREFIX']);
   assert.equal(f.requests.length,2);
   assert.deepEqual(f.requests[1].messages.filter(message => message.role === 'tool').map(message => message.tool_call_id), ['probe-call']);
-  assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pihand-transcript-')), []);
+  assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pilcrow-transcript-')), []);
   const rewritten=JSON.stringify(f.requests[1].messages.filter(m => m.role === 'user'));
   assert.match(rewritten,/REWRITTEN_PREFIX/); assert.doesNotMatch(rewritten,/OLD_PREFIX/);
   const bytes=await readFile(f.session,'utf8'); assert.match(bytes,/OLD_PREFIX/); assert.match(bytes,/REWRITTEN_PREFIX/);
@@ -82,7 +82,7 @@ test('PH-25 shares the cell path with nested Bash and removes it before the next
   f.script(toolCall('nested', 'codemode', { language: 'js', code }), async request => {
     assert.match(JSON.stringify(request.messages.filter(message => message.role === 'user')), /REWRITTEN_PREFIX/, JSON.stringify(request.messages.filter(message => message.role === 'tool')));
     assert.deepEqual(transcriptNotices(request), []);
-    assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pihand-transcript-')), []);
+    assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pilcrow-transcript-')), []);
     return text('NESTED_ACCEPTED');
   });
   await cli(f, pc, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
@@ -102,7 +102,7 @@ test('PH-25 does not adopt a rewrite from a nonzero Bash invocation or a failed 
     });
     await cli(f, pc, ['--mode', 'json', '--', 'ORIGINAL_PREFIX']);
     assert.doesNotMatch(await readFile(f.session, 'utf8'), /"text":"REWRITTEN_PREFIX"/);
-    assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pihand-transcript-')), []);
+    assert.deepEqual((await readdir(join(f.root, 'tmp'))).filter(name => name.startsWith('pilcrow-transcript-')), []);
   }
 });
 
@@ -240,7 +240,7 @@ test('PH-25 explains transcript access in the system prompt for the active route
   ] as const) {
     const f = await fixture(t, {settings:only ? {codemode:{mode:'only'}} : {}});
     if (code) f.script(toolCall('inspect', 'codemode', {language:'js', code:`const fs = await import('node:fs/promises'); const p = await context_path();
-      const draft = await fs.readFile(p,'utf8'); if (/pilcrow meter|context_path|pihand-transcript-|Preserve the task/.test(draft)) throw Error('leaked host state');
+      const draft = await fs.readFile(p,'utf8'); if (/pilcrow meter|context_path|pilcrow-transcript-|Preserve the task/.test(draft)) throw Error('leaked host state');
       const item = JSON.parse(draft); item.messages = [{role:'user', content:[{type:'text',text:'PROMPT_EDITED'}]}]; await fs.writeFile(p,JSON.stringify(item));`}));
     f.script(text('PROMPT_OK'));
     assert.equal((await f.run('PROMPT_INPUT',args)).code,0);
@@ -260,7 +260,7 @@ test('PH-25 explains transcript access in the system prompt for the active route
       assert.match(system, /When done, reply without a tool call: report the result and where to find any artifacts\./);
       assert.doesNotMatch(system, /Before your first tool call/);
       assert.equal(request.messages.filter(m => m.role === 'user' && String(m.content).startsWith('[pilcrow meter]')).length, 1);
-      assert.doesNotMatch(system,/context_memory|pihand-transcript-/);
+      assert.doesNotMatch(system,/context_memory|pilcrow-transcript-/);
       const authored = system.match(/You are Pilcrow\.[\s\S]*?where to find any artifacts\./)?.[0];
       assert.ok(authored && authored.trim().split(/\s+/).length <= 200, system);
     }
@@ -340,7 +340,7 @@ test('PH-25 reports correlated content-free transcript outcomes', async t => {
     toolCall('diag-rollback','bash',{command:bash}),providerError('invalid_message','invalid_message: conversation history is invalid'),text('OK'));
   const run=await f.run(['PRIVATE_DIALOGUE','FURTHER_PRIVATE_DIALOGUE','LAST_PRIVATE_DIALOGUE'],[],{env:{PILCROW_DIAGNOSTICS:'1'}});
   assert.equal(run.code,0,run.stderr);
-  assert.doesNotMatch(run.stderr,/PRIVATE_DIALOGUE|context history|REWRITTEN_PREFIX|pihand-transcript-|diag-pass|diag-invalid|diag-rollback/);
+  assert.doesNotMatch(run.stderr,/PRIVATE_DIALOGUE|context history|REWRITTEN_PREFIX|pilcrow-transcript-|diag-pass|diag-invalid|diag-rollback/);
   const records=run.stderr.trim().split('\n').map(line=>JSON.parse(line)).filter(r=>r.operation==='context.edit');
   const spans=records.filter(r=>r.signal==='span');
   assert.deepEqual(spans.map(r=>r.outcome),['success','denied','error']);
@@ -504,23 +504,24 @@ test('PH-25 feeds the edited branch to native threshold compaction', async t => 
 });
 
 
-test('PH-25 scopes both Bash context variable names to the same eligible invocation', async t => {
-  const f = await fixture(t, { env: { PILCROW_CONTEXT_FILE: 'fake-new', PIHAND_CONTEXT_FILE: 'fake-old' } });
-  f.script(toolCall('names', 'bash', { command: 'test -f "$PILCROW_CONTEXT_FILE" && test "$PILCROW_CONTEXT_FILE" = "$PIHAND_CONTEXT_FILE" && printf SAME_LEASE' }), request => {
-    assert.match(String(request.messages.find(m => m.tool_call_id === 'names')?.content), /SAME_LEASE/);
+test('PH-25 scopes the canonical Bash context path to eligible invocations', async t => {
+  const former = ['PI', 'HAND', '_CONTEXT_FILE'].join('');
+  const f = await fixture(t, { env: { PILCROW_CONTEXT_FILE: 'fake-new', [former]: 'ambient-value' } });
+  f.script(toolCall('names', 'bash', { command: `test -f "$PILCROW_CONTEXT_FILE" && test "$${former}" = ambient-value && printf CANONICAL_LEASE` }), request => {
+    assert.match(String(request.messages.find(m => m.tool_call_id === 'names')?.content), /CANONICAL_LEASE/);
     return text('READY');
   });
-  const run = await f.run('Check context compatibility');
+  const run = await f.run('Check invocation-local context');
   assert.equal(run.code, 0, run.stderr);
   const rpc = await rpcFor(f);
   t.after(() => rpc.stop());
   await rpc.start();
-  assert.equal((await rpc.bash('printf "%s:%s" "${PILCROW_CONTEXT_FILE-unset}" "${PIHAND_CONTEXT_FILE-unset}"')).output.trim(), 'unset:unset');
+  const command = 'printf "%s:%s" "${PILCROW_CONTEXT_FILE-unset}" "${' + former + '-unset}"';
+  assert.equal((await rpc.bash(command)).output.trim(), 'unset:ambient-value');
   await rpc.stop();
   // Run the native shell under Bun; Node is only the test driver.
   const shellModule = new URL('../src/bash/retained-shell.js', import.meta.url).href;
   const diagnosticsModule = new URL('../src/diagnostics.js', import.meta.url).href;
-  const command = 'printf "%s:%s" "${PILCROW_CONTEXT_FILE-unset}" "${PIHAND_CONTEXT_FILE-unset}"';
   const probe = spawnSync('bun', ['--no-env-file', '-e',     'import { RetainedBash } from ' + JSON.stringify(shellModule) + ';' +
     'import { createDiagnostics } from ' + JSON.stringify(diagnosticsModule) + ';' +
     'const shell = new RetainedBash(createDiagnostics(false));' +
@@ -528,5 +529,5 @@ test('PH-25 scopes both Bash context variable names to the same eligible invocat
     'onData: data => process.stdout.write(data), onStart() {} }); process.exitCode = result.exitCode ?? 1;} finally {await shell.close();}'],
   { cwd: f.cwd, env: f.env, encoding: 'utf8', timeout: 4000 });
   assert.equal(probe.status, 0, probe.stderr);
-  assert.equal(probe.stdout, 'unset:unset');
+  assert.equal(probe.stdout, 'unset:ambient-value');
 });

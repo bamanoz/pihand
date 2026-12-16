@@ -111,8 +111,8 @@ Pilcrow MUST expose the same writable working conversation to model Bash and bot
 
 <!-- focused-spec:id=PH-25.crash-cleanup -->
 #### Scenario: Startup cleans up confirmed abandoned private drafts
-- **WHEN** pc starts or creates a replacement runtime and finds a marked private editable draft or publication stage whose same-boot owner is confirmed dead
-- **THEN** pc removes the abandoned file and its temporary directory without touching live, ambiguous, unmarked or symlinked items or the canonical session; opt-in diagnostics report the cleanup outcome and timing without private contents
+- **WHEN** pc starts or creates a replacement runtime and finds a marked private editable draft or publication stage in the Pilcrow namespace whose same-boot owner is confirmed dead
+- **THEN** pc removes the abandoned file and its temporary directory without touching live, ambiguous, unmarked or symlinked items or the canonical session. New artifacts use the `pilcrow-transcript-` or `.pilcrow-revision-` prefix with the `.pilcrow-owner-v1` marker. Artifacts of older versions in the former namespace are not scanned or removed; opt-in diagnostics report the cleanup outcome and timing without private contents
 
 <!-- focused-spec:id=PH-25.diagnostics -->
 #### Scenario: Transcript outcomes are observable without contents
@@ -120,6 +120,6 @@ Pilcrow MUST expose the same writable working conversation to model Bash and bot
 - **THEN** local stderr reports correlated edit span, count, duration and outcome log without transcript data or identifiers, and diagnostics-off execution emits none of those signals
 
 <!-- focused-spec:id=PH-25.context-env-compat -->
-#### Scenario: The renamed Bash context variable preserves invocation-local compatibility
+#### Scenario: The canonical Bash context path is invocation-local
 - **WHEN** an eligible direct or nested model Bash invocation receives an editable file
-- **THEN** `PILCROW_CONTEXT_FILE` and legacy `PIHAND_CONTEXT_FILE` point to that same file; outside eligible invocations neither name is injected, and ambient spoofed values do not become context access
+- **THEN** only `PILCROW_CONTEXT_FILE` is supplied by Pilcrow, it points to that invocation's file and is unavailable in ineligible Bash, and ambient spoofed values cannot grant context access

@@ -5,11 +5,11 @@ import { join } from 'node:path';
 import type { Diagnostics } from '../diagnostics.js';
 
 const kinds = {
-  draft: { prefix: 'pihand-transcript-', file: 'transcript.json' },
-  stage: { prefix: '.pihand-revision-', file: 'session.jsonl' },
+  draft: { prefix: 'pilcrow-transcript-', file: 'transcript.json' },
+  stage: { prefix: '.pilcrow-revision-', file: 'session.jsonl' },
 };
 type Kind = keyof typeof kinds;
-const marker = '.pihand-owner-v1';
+const marker = '.pilcrow-owner-v1';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 let scope: string | null | undefined;
 function ownerScope(): string | null {

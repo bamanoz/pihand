@@ -8,7 +8,7 @@ if (!process.versions.bun) { console.error('pc: Bun is required (>=1.4.4).'); pr
 // Model Bash receives these only from the active transcript lease, never from the launcher.
 for (const key of Object.keys(process.env)) {
   const name = process.platform === 'win32' ? key.toUpperCase() : key;
-  if (name === 'PILCROW_CONTEXT_FILE' || name === 'PIHAND_CONTEXT_FILE') delete process.env[key];
+  if (name === 'PILCROW_CONTEXT_FILE') delete process.env[key];
 }
 const args = process.argv.slice(2);
 if (compiledVersion !== undefined) {

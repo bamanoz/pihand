@@ -70,9 +70,9 @@ test('PH-20 dirty source cannot produce a local release or tag', async t => {
   assert.equal(records[0].reason, 'dirty_source');
   assert.equal(records[3].reason, 'dirty_source');
   assert.ok(records[0].duration_ms >= 0);
-  assert.equal(records[1].name, 'pihand_release_stages_total');
+  assert.equal(records[1].name, 'pilcrow_release_stages_total');
   assert.equal(records[1].value, 1);
-  assert.equal(records[2].name, 'pihand_release_stage_duration_ms');
+  assert.equal(records[2].name, 'pilcrow_release_stage_duration_ms');
   assert.equal(records[2].value, records[0].duration_ms);
   assert.deepEqual(await readdir(f.output), []);
   assert.equal(f.git('tag', '--list'), '');
@@ -120,7 +120,7 @@ case "$1" in
     else
       test "$2" = --frozen-lockfile; test "$(cat source.txt)" = 'committed input'; test ! -e ignored.txt
       mkdir -p dist/test node_modules
-      printf '%s\n' "require('node:test')('release installed ph runs Bash and Eval', () => { require('node:assert').ok(require('node:fs').existsSync(process.env.PILCROW_BIN)) })" > dist/test/cli.test.js
+      printf '%s\n' "require('node:test')('release installed pc runs Bash and Eval', () => { require('node:assert').ok(require('node:fs').existsSync(process.env.PILCROW_BIN)) })" > dist/test/cli.test.js
     fi;;
   *) exit 9;;
 esac`);
@@ -231,8 +231,8 @@ test('release refuses an invalid public registry and drift in packed public meta
 });
 
 
-test('release refuses scoped identity drift and a legacy command in the archive', async t => {
-  for (const drift of [{ name: 'pihand' }, { bin: { pc: 'dist/bin/pilcrow.js', ph: 'dist/bin/pilcrow.js' } }]) {
+test('release refuses scoped identity drift and an unexpected command in the archive', async t => {
+  for (const drift of [{ name: 'invalid-package' }, { bin: { pc: 'dist/bin/pilcrow.js', extra: 'dist/bin/pilcrow.js' } }]) {
     const f = await repoFixture(t, '0.1.1', publicConfig);
     await fixtureTools(f, false, JSON.stringify({ ...JSON.parse(f.packageText), ...drift }));
     const result = f.run(false, true);

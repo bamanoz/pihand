@@ -25,7 +25,7 @@ Opt-in local diagnostics MUST correlate outcomes without logging protected conte
 - **WHEN** the applicable conditions below arise
 - **THEN** the following behavior applies:
 
-With `PILCROW_DIAGNOSTICS=1` (or `PIHAND_DIAGNOSTICS=1` when the new setting is absent), stderr contains structured local observations for `pihand.run`, `provider.turn`, `context.edit`, `context.compact`, `tool.denial`, `extension.profile_check`, `eval.run`, and `bash.run`. A successful context edit, invalid-target denial, and Bash or Eval completion each emit a correlated span, outcome count, latency and structured log under the run ID. Each profile resolution reports effective `codemode_mode` (`on` or `only`), `codemode_active` and `bash_direct` using closed fields. A direct call denied by `only` emits `tool.denial` with reason `direct_call`. Worker outcomes use closed reason labels for timeout, cancellation, nonzero exit and runtime failure. `eval.run` signals carry the closed `language` label `js` or `py`. Diagnostics exclude prompts, worker logs, source, commands, arguments, results, paths, credentials and raw provider errors. The operator controls stderr retention. With diagnostics off, pihand emits no diagnostic events; it does not export telemetry.
+With `PILCROW_DIAGNOSTICS=1`, stderr contains structured local observations for `pilcrow.run`, `provider.turn`, `context.edit`, `context.compact`, `tool.denial`, `extension.profile_check`, `eval.run`, and `bash.run`. A successful context edit, invalid-target denial, and Bash or Eval completion each emit a correlated span, outcome count, latency and structured log under the run ID. The metric names are `pilcrow_operations_total` and `pilcrow_operation_duration_ms`. Each profile resolution reports effective `codemode_mode` (`on` or `only`), `codemode_active` and `bash_direct` using closed fields. A direct call denied by `only` emits `tool.denial` with reason `direct_call`. Worker outcomes use closed reason labels for timeout, cancellation, nonzero exit and runtime failure. `eval.run` signals carry the closed `language` label `js` or `py`. Diagnostics exclude prompts, worker logs, source, commands, arguments, results, paths, credentials and raw provider errors. The operator controls stderr retention. With diagnostics off, Pilcrow emits no diagnostic events; it does not export telemetry.
 
 <!-- focused-spec:id=PH-11.eval-diagnostics -->
 #### Scenario: Opt-in Eval observations are correlated and omit cell content
@@ -38,6 +38,6 @@ With `PILCROW_DIAGNOSTICS=1` (or `PIHAND_DIAGNOSTICS=1` when the new setting is 
 - **THEN** stderr contains correlated structured profile mode, successful nested execution and denial observations with outcomes and timings, without command or result contents
 
 <!-- focused-spec:id=PH-11.diagnostics-rename -->
-#### Scenario: The canonical diagnostic setting takes precedence over its legacy alias
-- **WHEN** Pilcrow runs with the new diagnostic setting, the fallback setting alone, or conflicting values
-- **THEN** the new setting wins when present, the legacy opt-in still works otherwise, and the same correlated local event names and payload restrictions apply
+#### Scenario: The diagnostic opt-in controls local structured output
+- **WHEN** a CLI run receives `PILCROW_DIAGNOSTICS=1`, or runs with only the former opt-in variable or with canonical diagnostics disabled
+- **THEN** only the canonical opt-in produces diagnostics, and its correlated run and metrics use the Pilcrow identifiers without emitting former identifiers

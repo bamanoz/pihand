@@ -252,9 +252,9 @@ test('PH-18 bounds persisted activity and preserves shell failure, timeout and s
     const correlated = evalEvents.filter(event => event.operation_id === span.operation_id);
     assert.deepEqual(correlated.map(event => event.signal), ['span', 'metric', 'metric', 'log']);
     assert.ok(correlated.every(event => event.run_id === span.run_id && event.outcome === status));
-    assert.equal(correlated[1].name, 'pihand_operations_total');
+    assert.equal(correlated[1].name, 'pilcrow_operations_total');
     assert.equal(correlated[1].value, 1);
-    assert.equal(correlated[2].name, 'pihand_operation_duration_ms');
+    assert.equal(correlated[2].name, 'pilcrow_operation_duration_ms');
     assert.equal(correlated[2].value, span.duration_ms);
     assert.equal(correlated[3].reason, span.reason);
     assert.equal(correlated[3].event, 'operation_finished');
@@ -328,7 +328,7 @@ test('PH-18 retains Python state, bridges shared tools, and resets only Python o
   const signals = trace.filter(e => e.operation_id === timeoutSpan.operation_id);
   assert.deepEqual(signals.map(e => e.signal), ['span', 'metric', 'metric', 'log']);
   assert.ok(signals.every(e => e.language === 'py' && e.run_id === timeoutSpan.run_id && e.outcome === 'error'));
-  assert.equal(signals[1].name, 'pihand_operations_total');
+  assert.equal(signals[1].name, 'pilcrow_operations_total');
   assert.equal(signals[2].value, timeoutSpan.duration_ms);
   const success = trace.find(e => e.operation === 'eval.run' && e.language === 'py' && e.outcome === 'success' && e.signal === 'span');
   assert.deepEqual(trace.filter(e => e.operation_id === success.operation_id).map(e => e.signal), ['span', 'metric', 'metric', 'log']);
@@ -386,7 +386,7 @@ quit
 });
 
 
-test('PH-01 missing Python does not disable ph, JS, or Bash', { skip: process.platform === 'win32' && 'requires POSIX PATH fixture' }, async t => {
+test('PH-01 missing Python does not disable pc, JS, or Bash', { skip: process.platform === 'win32' && 'requires POSIX PATH fixture' }, async t => {
   const f = await fixture(t);
   const bin = join(f.root, 'minimal-bin');
   const bun = spawnSync('bun', ['-e', 'console.log(process.execPath)'], { encoding: 'utf8' });

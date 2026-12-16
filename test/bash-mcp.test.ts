@@ -262,7 +262,7 @@ test('PH-23 Bash MCP emits correlated content-free diagnostics', async t => {
     assert.doesNotMatch(run.stderr, /PRIVATE_ARGUMENT_MARKER|FIXTURE_RESULT_MARKER|FIXTURE_SCHEMA_MARKER|fixture-local|fixture_local|Fixture policy|PILCROW_BASH_MCP_|pc mcp|[a-f0-9]{64}/);
     const records = run.stderr.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
     const dispatch = records.filter(record => record.operation === 'mcp.bash.dispatch');
-    const runId = records.find(record => record.operation === 'pihand.run')?.run_id;
+    const runId = records.find(record => record.operation === 'pilcrow.run')?.run_id;
     if (!enabled) { assert.deepEqual(dispatch, []); continue; }
     assert.ok(runId);
     assert.equal(dispatch.length, 8);
@@ -273,9 +273,9 @@ test('PH-23 Bash MCP emits correlated content-free diagnostics', async t => {
       const correlated = dispatch.filter(record => record.operation_id === span.operation_id);
       assert.deepEqual(correlated.map(record => record.signal), ['span', 'metric', 'metric', 'log']);
       assert.ok(correlated.every(record => record.run_id === runId && record.outcome === span.outcome));
-      assert.equal(correlated[1].name, 'pihand_operations_total');
+      assert.equal(correlated[1].name, 'pilcrow_operations_total');
       assert.equal(correlated[1].value, 1);
-      assert.equal(correlated[2].name, 'pihand_operation_duration_ms');
+      assert.equal(correlated[2].name, 'pilcrow_operation_duration_ms');
       assert.ok(typeof span.duration_ms === 'number' && span.duration_ms >= 0);
       assert.equal(correlated[2].value, span.duration_ms);
       assert.equal(correlated[3].event, 'operation_finished');

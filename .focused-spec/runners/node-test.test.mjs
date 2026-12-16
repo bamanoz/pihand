@@ -6,7 +6,7 @@ import test from 'node:test';
 import runner from './node-test.mts';
 
 test('exact evidence cannot pass via a sibling, ambiguous, skipped or missing test', async t => {
-  const root = await mkdtemp(join(process.env.PIHAND_TEST_TMPDIR ?? tmpdir(), 'pihand-evidence-'));
+  const root = await mkdtemp(join(process.env.PILCROW_TEST_TMPDIR ?? tmpdir(), 'pilcrow-evidence-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const relative = 'test/example.test.ts';
   const prefix = 'import test from "node:test";\n';

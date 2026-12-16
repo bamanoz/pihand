@@ -18,15 +18,11 @@ See the [README quickstart](../README.md#quickstart) for first launch.
 
 Use [GitHub Releases](https://github.com/bamanoz/pilcrow/releases) if you do not want to install Bun. Choose the archive for macOS arm64, Linux arm64 (glibc), or Windows x64. Compare its SHA-256 with the corresponding line in `SHA256SUMS` (`shasum -a 256 <archive>`, or `Get-FileHash <archive> -Algorithm SHA256` in PowerShell). Extract the entire archive and run `./pc --version` or `.\pc.exe --version` from the extracted directory. Do not copy the executable away from its sidecar assets. The standalone command uses the same Pi profile and sessions as the npm command. Python 3.9+ remains optional and is needed only for Python cells.
 
-## Switching from pihand
-
-`@bamanoz/pilcrow` installs `pc`. It can live alongside `pihand@0.3.0`, which still installs `ph`. Use the same profile and session in `pc`; there is nothing to migrate. In a saved `ph` resume command, replace only the first token with `pc`. Close the original session before continuing it in the other launcher.
-
 Jump to [profiles and sessions](#profiles-and-sessions), [Bash and Codemode](#bash-and-codemode), [skills, extensions, and MCP](#skills-extensions-and-mcp), or [context and diagnostics](#context-and-diagnostics).
 
 ## Profiles and sessions
 
-`pc` reads the same Pi profile as `pi`: `--agent-dir` overrides `PI_CODING_AGENT_DIR`, which overrides `~/.pi/agent/`. The selected profile supplies provider credentials, settings, extensions, MCP servers, trust decisions, and default session storage. Use `/login` and `/model` or configure a provider in the profile's `models.json`. The former `~/.pihand/agent/` profile is used only if you select it explicitly. Nothing is copied or merged.
+`pc` reads the same Pi profile as `pi`: `--agent-dir` overrides `PI_CODING_AGENT_DIR`, which overrides `~/.pi/agent/`. The selected profile supplies provider credentials, settings, extensions, MCP servers, trust decisions, and default session storage. Use `/login` and `/model` or configure a provider in the profile's `models.json`. Selecting a profile never copies or merges its state.
 
 | Command | Use it to |
 | --- | --- |
@@ -103,16 +99,16 @@ In the interactive chat, an unconfigured profile follows terminal appearance wit
 
 ## Context and diagnostics
 
-The model can rewrite the dialogue, including reordering messages, replacing one result, or substituting a summary. Read and write the invocation-local JSON file through `$PILCROW_CONTEXT_FILE` in model Bash or `await context_path()` in Codemode JavaScript and Python. An allowed nested `sh()` shares its cell’s file. Edit the `messages` array, leave `version` and `revision` alone, and preserve the task and constraints. For old scripts, `$PIHAND_CONTEXT_FILE` also points to the same file during that invocation. The file is not available in the user’s `!` shell. The former `context_memory` tool is no longer provided.
+The model can rewrite the dialogue, including reordering messages, replacing one result, or substituting a summary. Read and write the invocation-local JSON file through `$PILCROW_CONTEXT_FILE` in model Bash or `await context_path()` in Codemode JavaScript and Python. An allowed nested `sh()` shares its cell’s file. Edit the `messages` array, leave `version` and `revision` alone, and preserve the task and constraints. The file is not available in the user’s `!` shell. The former `context_memory` tool is no longer provided.
 
 The next ordinary request automatically tries a valid edit from a successful call, preserving the current tool batch. Invalid edits are not adopted. If multiple successful calls edit the transcript in one tool batch, none of those edits is accepted. Recognized provider history rejection restores the previous prefix and retries once without executing tools again. In either case, Pilcrow adds a one-time notice beside the context meter in the next model request; the notice is not saved to the session. The native context meter, automatic compaction, and recoverable overflow handling remain in use.
 
 Once an edit is accepted, the interactive chat shows `Context edited.` without changing the messages already on screen. Reopen or navigate the session to see the revised conversation. The notice is not saved or sent to the model.
 
-After an abrupt exit, the next working launch removes marked private drafts and staging files when it can confirm their owner is gone on the same boot. On macOS and Linux, live or reused PIDs and unmarked, linked, or ambiguous files are left untouched. If ownership cannot be checked (including on other platforms), automatic recovery skips those files.
+After an abrupt exit, the next working launch removes marked Pilcrow drafts and staging files when it can confirm their owner is gone on the same boot. It leaves files from older versions that used different recovery names untouched. On macOS and Linux, live or reused PIDs and unmarked, linked, or ambiguous files are left untouched. If ownership cannot be checked (including on other platforms), automatic recovery skips those files.
 
 After `pc` exits, open the same native JSONL with stock Pi 1.10.0 and the same profile. No extension, converter, or sidecar is needed. The edited branch is the default; original entries remain available in the session tree. Use one writer at a time; the atomic file replacement is not a lock or a power-loss guarantee. Shell and Codemode keep local process authority, and transcript validation is not a sandbox.
 
 The SDK-backed working-session launcher does not implicitly load Pi’s built-in llama.cpp provider or `/llama` on Pi 1.10.0. Explicit providers and extensions continue to work; standalone Pi and existing profile data are unchanged.
 
-Set `PILCROW_DIAGNOSTICS=1` for structured diagnostic events on stderr. `PIHAND_DIAGNOSTICS` still works when the new variable is unset. `extension.profile_check` records the effective `codemode_mode`, `codemode_active`, and `bash_direct`; `eval.run` records cell outcomes and timing, and `mcp.bash.dispatch` records Bash MCP call outcomes and timing without server names or payloads. In the interactive TUI, `tool.presentation` records the first renderer selection for each model Bash or Codemode row (bundled, native, or fallback) without including its contents. Pilcrow does not export telemetry. This does not change what you choose to send to a configured model provider.
+Set `PILCROW_DIAGNOSTICS=1` for structured diagnostic events on stderr. The session operation is `pilcrow.run`; the count and duration metric names are `pilcrow_operations_total` and `pilcrow_operation_duration_ms`. `extension.profile_check` records the effective `codemode_mode`, `codemode_active`, and `bash_direct`; `eval.run` records cell outcomes and timing, and `mcp.bash.dispatch` records Bash MCP call outcomes and timing without server names or payloads. In the interactive TUI, `tool.presentation` records the first renderer selection for each model Bash or Codemode row (bundled, native, or fallback) without including its contents. Pilcrow does not export telemetry. This does not change what you choose to send to a configured model provider.

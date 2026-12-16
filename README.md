@@ -79,7 +79,7 @@ pc -p 'Explain how this project starts' # Run one prompt and exit
 pc --resume                             # Pick a saved session
 ```
 
-Switching from `pihand`? You can [resume the same Pi sessions in `pc`](docs/usage.md#switching-from-pihand) without keeping `ph` installed. Use `pc --help` for command-line options or see the [usage guide](docs/usage.md) for tool access, profile isolation, and what survives a session reopen.
+Use `pc --help` for command-line options or see the [usage guide](docs/usage.md) for tool access, profile isolation, and what survives a session reopen.
 
 ## Documentation
 

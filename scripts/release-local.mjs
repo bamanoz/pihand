@@ -59,8 +59,8 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
     const timing = performance.now() - started;
     const detail = reason ? { reason } : {};
     for (const line of [{ signal: 'span', ...common, ...detail, duration_ms: timing },
-      { signal: 'metric', ...common, name: 'pihand_release_stages_total', value: 1 },
-      { signal: 'metric', ...common, name: 'pihand_release_stage_duration_ms', value: timing },
+      { signal: 'metric', ...common, name: 'pilcrow_release_stages_total', value: 1 },
+      { signal: 'metric', ...common, name: 'pilcrow_release_stage_duration_ms', value: timing },
       { signal: 'log', ...common, ...detail, event: 'stage_finished' }]) stderr.write(JSON.stringify(line) + '\n');
     stageOpen = false;
   };
@@ -194,7 +194,7 @@ export async function release(argv, { freeBytes = spaceAt, host = platform(),
         if (reported.out !== version + '\n' || reported.err) refuse('installed_identity', 'Installed pc version did not match the artifact.');
       }
       if (!/^pc - Pilcrow\b/m.test((await cmd(installed, ['--help'])).out)) refuse('installed_help', 'Installed pc did not expose native help.');
-      const { out } = await run('node', ['--test', '--test-reporter=tap', '--test-name-pattern=^release installed ph runs Bash and Eval$', 'dist/test/cli.test.js'], source,
+      const { out } = await run('node', ['--test', '--test-reporter=tap', '--test-name-pattern=^release installed pc runs Bash and Eval$', 'dist/test/cli.test.js'], source,
         { ...env, PILCROW_BIN: installed, PILCROW_RELEASE_SMOKE: '1' });
       if (!/^# pass 1$/m.test(out) || !/^# skipped 0$/m.test(out)) refuse('installed_smoke', 'The exact installed smoke test did not pass.');
     };

@@ -356,9 +356,9 @@ test('PH-31 observes theme resolution without leaking user content or emitting h
     assert.equal(new Set(records.map(e => e.operation_id)).size, 1);
     assert.equal(new Set(records.map(e => e.run_id)).size, 1);
     assert.equal(records[0].run_id, events(raw, 'provider.turn')[0]?.run_id);
-    assert.equal(records[1].name, 'pihand_operations_total');
+    assert.equal(records[1].name, 'pilcrow_operations_total');
     assert.equal(records[1].value, 1);
-    assert.equal(records[2].name, 'pihand_operation_duration_ms');
+    assert.equal(records[2].name, 'pilcrow_operation_duration_ms');
     assert.equal(records[2].value, records[0].duration_ms);
     assert.equal(records[3].event, 'operation_finished');
     assert.doesNotMatch(JSON.stringify(records), /PRIVATE_THEME_CANARY|pilcrow-dark|settings\.json|private-theme\.json/);
@@ -799,7 +799,7 @@ test('PH-32 observes owned tool presentation without user content', pty, async t
       assert.equal(new Set(row.map(e => e.operation_id)).size, 1);
       assert.ok(typeof row[0].duration_ms === 'number' && row[0].duration_ms >= 0);
       assert.deepEqual([row[1].name, row[1].value, row[2].name, row[2].value, row[3].event],
-        ['pihand_operations_total', 1, 'pihand_operation_duration_ms', row[0].duration_ms, 'operation_finished']);
+        ['pilcrow_operations_total', 1, 'pilcrow_operation_duration_ms', row[0].duration_ms, 'operation_finished']);
     }
     assert.doesNotMatch(JSON.stringify(records), /PH32_PRIVATE|pilcrow-dark|pilcrow-light|\.pilcrow-test/);
   }

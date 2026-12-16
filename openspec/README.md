@@ -9,4 +9,6 @@
 - For source verification, unset `PILCROW_BIN`; it deliberately selects an external executable instead of the freshly built CLI. Set it to the absolute path of a disposable install only for installed-artifact checks. Loopback-only test clients should explicitly bypass proxy discovery, including macOS system proxies; a sanitized environment alone does not guarantee a direct connection.
 - Verify the working scope before `npm exec -- openspec archive <name>`. Archive through OpenSpec, update the registry explicitly from the disappearing change scope to the surviving current occurrence(s), and validate and run the current scope again. Archive is excluded from evidence discovery; evidence never inherits by ID.
 
+For product renames, separate editorial cleanup from retiring compatibility. Published environment aliases, diagnostic identifiers and recovery-file recognition are behavioral contracts even when the remaining edit is a string replacement. Use a native change for those contracts; preserve completed OpenSpec archives as evidence of what shipped.
+
 The imported baseline has no persistent evidence for PH-03, PH-07, PH-09, PH-10, PH-12–PH-16, or for clauses outside enrolled scenarios. This does not retire those requirements. Preserve them in future deltas.

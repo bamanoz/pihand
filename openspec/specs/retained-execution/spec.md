@@ -61,7 +61,7 @@ Eval MUST provide retained JavaScript and Python execution and native Pi renderi
 - **THEN** the old interpreter is reaped and the next cell starts with fresh state
 
 ### Requirement: PH-27 · Retained Bash transport isolation
-The Bun host MUST run model Bash in the agent process, including when that process is supervised; no separate model Bash worker is supported. Bash MUST NOT inherit pihand's or a supervising launcher's IPC channel environment; this protection is not a shell sandbox or a guarantee about unrelated descriptors or user-created variable values.
+The Bun host MUST run model Bash in the agent process, including when that process is supervised; no separate model Bash worker is supported. Bash MUST NOT inherit Pilcrow's or a supervising launcher's IPC channel environment; this protection is not a shell sandbox or a guarantee about unrelated descriptors or user-created variable values.
 
 <!-- focused-spec:id=PH-27.ipc-environment -->
 #### Scenario: A model Bash child cannot inherit launch IPC variables

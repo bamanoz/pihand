@@ -1,6 +1,6 @@
 ## Context
 
-The supported npm build emits a JS launcher. Its worker and Windows supervisor currently invoke `process.execPath` as a Bun interpreter with an on-disk entry path. In a compiled executable `process.execPath` instead names `pc` itself. The retained pihand 0.2.0 macOS prototype demonstrates embedded Bun and a working loopback turn with sidecar assets, but is not a current release candidate. See the [runtime compatibility notes](../../../docs/runtime-compatibility.md) and [current release guide](../../../docs/releasing.md).
+The supported npm build emits a JS launcher. Its worker and Windows supervisor currently invoke `process.execPath` as a Bun interpreter with an on-disk entry path. In a compiled executable `process.execPath` instead names `pc` itself. The retained early macOS prototype demonstrates embedded Bun and a working loopback turn with sidecar assets, but is not a current release candidate. See the [runtime compatibility notes](../../../docs/runtime-compatibility.md) and [current release guide](../../../docs/releasing.md).
 
 ## Decisions
 

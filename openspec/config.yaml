@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Write artifacts in English. pihand is a TypeScript Pi profile delivered locally as ph.
+  Write artifacts in English. Pilcrow is a TypeScript Pi profile delivered as pc.
   Keep each established PH-NN requirement ID stable. Scope new scenarios to observable outcomes.
   Preserve Focused Spec scenario IDs and scope-local evidence. See openspec/README.md.
 

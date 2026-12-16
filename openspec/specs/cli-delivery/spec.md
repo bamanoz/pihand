@@ -1,7 +1,7 @@
 # cli-delivery Specification
 
 ## Purpose
-Install and run pihand as a Pi terminal application from a verified local tarball or a public npm release. The contract does not cover live provider accounts.
+Install and run Pilcrow as a Pi terminal application from a verified local tarball or a public npm release. The contract does not cover live provider accounts.
 
 ## Requirements
 
@@ -15,7 +15,7 @@ Local installation MUST supply one pc executable using Bun as its only supported
 Given a local npm tarball, Bun ≥1.4.4 and an installer (Bun or npm) with optional dependencies enabled, installation selects the matching prebuilt OMP addon and exposes exactly one executable, `pc`. Running pc uses Bun and does not require Node, a separate `pi` or `omp` executable, or a runtime-dependent backend. An explicit Node launch of the JS entry fails with a Bun-required message before loading the agent. The intended platform matrix remains macOS, Linux and Windows on x64 and arm64; the 0.4.0 verified release targets are macOS and Linux arm64 only. Do not promote a release with unverified support claims. Missing or unsupported runtime/addon failures are actionable when the launcher can run; an absent Bun executable is an interpreter prerequisite, not a fallback. Python 3.9+ remains optional and checked only on demand; missing Python fails that cell without disabling Bash or JavaScript.
 
 <!-- focused-spec:id=PH-01.cli-help -->
-#### Scenario: Top-level help names the executable ph
+#### Scenario: Top-level help names the executable pc
 - **WHEN** pc receives --help
 - **THEN** the native help is presented under pc, including Pi’s profile override
 
@@ -24,10 +24,10 @@ Given a local npm tarball, Bun ≥1.4.4 and an installer (Bun or npm) with optio
 - **WHEN** the Python interpreter cannot be started
 - **THEN** the Python cell reports an actionable error and JavaScript and Bash still run
 
-### Requirement: PH-02 · Pi TUI with pihand startup mark
+### Requirement: PH-02 · Pi TUI with Pilcrow startup mark
 The terminal UI MUST retain native Pi interaction while showing Pilcrow branding with its bundled themes.
 
-#### Scenario: Pi TUI with pihand startup mark contract
+#### Scenario: Pi TUI with Pilcrow startup mark contract
 - **WHEN** the applicable conditions below arise
 - **THEN** the following behavior applies:
 
@@ -59,7 +59,7 @@ Given the installed command in a PTY and a configured provider, the Pi TUI shows
 - **THEN** its selected presentation replaces the corresponding Pilcrow default; Pilcrow does not resume a replaced header's animation, reapply its indicator, or impose the specialized Bash or Codemode layout over the extension's selection. Before extensions bind Pi may display the built-in header. User theme, keybindings and display settings are not changed
 
 <!-- focused-spec:id=PH-02.resume-hint -->
-#### Scenario: The quit hint reopens the same session through ph
+#### Scenario: The quit hint reopens the same session through pc
 - **WHEN** the operator exits a PTY session with explicit profile and session directory
 - **THEN** the printed pc command retains both locations and its selector reopens that session
 
@@ -69,7 +69,7 @@ Given the installed command in a PTY and a configured provider, the Pi TUI shows
 - **THEN** the Pilcrow startup mark is absent
 
 <!-- focused-spec:id=PH-02.wordmark -->
-#### Scenario: The text fallback shows the pihand wordmark
+#### Scenario: The text fallback shows the Pilcrow wordmark
 - **WHEN** Pi uses the Apple Terminal text fallback with an explicitly selected bundled Pilcrow theme
 - **THEN** the header shows the Pilcrow wordmark and version instead of the block mark
 
@@ -89,7 +89,7 @@ Profile selection MUST follow Pi precedence without migrating state.
 - **WHEN** the applicable conditions below arise
 - **THEN** the following behavior applies:
 
-Given distinct Pi profiles, `pc` selects the profile for sessions and native management commands with `--agent-dir` → `PI_CODING_AGENT_DIR` → `~/.pi/agent` precedence. That profile supplies native model/auth and MCP settings, saved trust decisions, and default session storage. The former `~/.pihand/agent` profile is used only if explicitly selected; no state is copied or merged. Pi's native session-directory overrides and pre-trust `sessionDir` lookup are unchanged; the lookup does not authorize project extensions.
+Given distinct Pi profiles, `pc` selects the profile for sessions and native management commands with `--agent-dir` → `PI_CODING_AGENT_DIR` → `~/.pi/agent` precedence. That profile supplies native model/auth and MCP settings, saved trust decisions, and default session storage. Non-default profiles can still be selected explicitly; no state is copied or merged. Pi's native session-directory overrides and pre-trust `sessionDir` lookup are unchanged; the lookup does not authorize project extensions.
 
 #### Scenario: Explicit profile wins
 - **WHEN** the profile flag, environment and default name different profiles
@@ -107,7 +107,7 @@ The standalone version command MUST report the Pilcrow package version without s
 The scenario title is retained for OpenSpec continuity; the interpreter itself is required.
 
 #### Scenario: Opt-in version diagnostics preserve stdout
-- **WHEN** the standalone version command runs with `PILCROW_DIAGNOSTICS=1` or the supported legacy diagnostic opt-in
+- **WHEN** the standalone version command runs with `PILCROW_DIAGNOSTICS=1`
 - **THEN** stderr carries the correlated `cli.version` span, count, latency, and completion log without paths, command arguments, or provider data
 - **AND** stdout remains the package SemVer followed by one newline
 
@@ -140,7 +140,7 @@ The Bun local release command MUST produce a verified, commit-bound npm tarball 
 
 #### Scenario: Release outcomes are locally observable
 - **WHEN** a significant release stage completes or fails
-- **THEN** local structured records identify the invocation, stage, outcome, count, and elapsed time without credentials or arbitrary child output
+- **THEN** local structured records identify the invocation, stage, outcome, count, and elapsed time without credentials or arbitrary child output; count and elapsed time use `pilcrow_release_stages_total` and `pilcrow_release_stage_duration_ms`
 
 ### Requirement: PH-22 · Public npm delivery
 
@@ -152,7 +152,7 @@ An explicitly approved public release MUST deliver the verified `@bamanoz/pilcro
 - **THEN** the command emits the verified commit-bound tarball with the exact package name, version, public registry and access settings, and only the `pc` executable
 - **AND** it performs no publication and creates no Git tag
 
-#### Scenario: The public npm installation supplies ph
+#### Scenario: The public npm installation supplies pc
 - **WHEN** the authorized operator uses Bun to publish the verified tarball to the public npm registry on `latest`
 - **THEN** an anonymous npm client can resolve `@bamanoz/pilcrow` and the exact published version, retrieve the same verified bytes, and install by package name into an empty prefix with optional dependencies
 - **AND** `pc --version` and `pc -v` report that Pilcrow version, the native help works, and a fixture turn exercises Bash and JavaScript Eval without installing separate Pi or OMP executables
@@ -201,13 +201,13 @@ Pilcrow MUST use one Bun build and runtime while preserving its documented Pi-fa
 - **WHEN** controlled requests use the profile HTTP proxy, loopback bypass, and configured idle timeout
 - **THEN** proxied and bypassed requests take their intended routes, a stalled response fails within the tested budget, and no partial error answer is emitted on stdout
 
-### Requirement: PH-30 · Migration from pihand
+### Requirement: PH-30 · Native session continuation
 
-Pilcrow MUST open existing Pi-compatible sessions without moving or modifying profile configuration merely to adopt the new command.
+Pilcrow MUST open existing Pi-compatible sessions without moving or modifying profile configuration merely to launch `pc`.
 
 <!-- focused-spec:id=PH-30.legacy-session -->
-#### Scenario: The new command resumes a legacy session from the same profile
-- **WHEN** a saved `pihand@0.3.0` native session is opened via `pc` with its existing profile and session selector
+#### Scenario: An existing native session continues from the same profile
+- **WHEN** an existing Pi-compatible JSONL session is opened via `pc` with its existing profile and session selector
 - **THEN** the same JSONL identity and original bytes are preserved, the accepted prior branch continues, and any generated exit command uses `pc` without changing the existing profile, auth or storage configuration
 
 ### Requirement: PH-31 · Pilcrow terminal theme

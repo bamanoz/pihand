@@ -1,7 +1,7 @@
 # pi-extensions Specification
 
 ## Purpose
-Retain Pi’s native extension discovery, package management, trust decisions and tool lifecycle in pihand.
+Retain Pi’s native extension discovery, package management, trust decisions and tool lifecycle in Pilcrow.
 
 ## Requirements
 
@@ -25,7 +25,7 @@ Project resources MUST follow native Pi trust.
 - **WHEN** the applicable conditions below arise
 - **THEN** the following behavior applies:
 
-Given a project with an extension in `.pi/extensions/`, an extension path or package in `.pi/settings.json`, or a project MCP configuration, `pihand` uses Pi's native project-trust flow and precedence. After trust is granted, Pi loads the project resources supported by this profile. When trust is declined or unresolved in a noninteractive run, it neither loads the project extension code nor installs project packages. A saved decision belongs to the selected profile; `--approve`/`--no-approve` override it for one run. A user or explicitly selected extension can participate in trust resolution as in Pi.
+Given a project with an extension in `.pi/extensions/`, an extension path or package in `.pi/settings.json`, or a project MCP configuration, `pc` uses Pi's native project-trust flow and precedence. After trust is granted, Pi loads the project resources supported by this profile. When trust is declined or unresolved in a noninteractive run, it neither loads the project extension code nor installs project packages. A saved decision belongs to the selected profile; `--approve`/`--no-approve` override it for one run. A user or explicitly selected extension can participate in trust resolution as in Pi.
 
 #### Scenario: Untrusted project resources do not load
 - **WHEN** project trust is declined or unresolved in a noninteractive run
@@ -38,7 +38,7 @@ Pi packages MUST use native resource selection and package management.
 - **WHEN** the applicable conditions below arise
 - **THEN** the following behavior applies:
 
-Given a Pi package containing an extension, `pihand` accepts Pi's package sources (local paths, npm and Git), honors package resource selection, and delegates native package management (`install`, `list`, `remove`, `config`, and extension-targeted `update`). Default installs belong to the selected profile; `install --local` registers the package in `.pi/settings.json` and startup loading follows PH-13. This does not enable updating Pi itself through `pihand`.
+Given a Pi package containing an extension, `pc` accepts Pi's package sources (local paths, npm and Git), honors package resource selection, and delegates native package management (`install`, `list`, `remove`, `config`, and extension-targeted `update`). Default installs belong to the selected profile; `install --local` registers the package in `.pi/settings.json` and startup loading follows PH-13. This does not enable updating Pi itself through `pc`.
 
 #### Scenario: A local package registration follows project trust
 - **WHEN** the operator installs a Pi package with --local
@@ -51,7 +51,7 @@ Compatible extension tools MUST retain Pi behavior through Codemode.
 - **WHEN** the applicable conditions below arise
 - **THEN** the following behavior applies:
 
-An active `direct` tool or a `codemode`/`deferred` tool can be used through Codemode without adding a provider tool declaration, including after reload. Existing Pi exposure values are unchanged. Bridged calls preserve Pi tool hooks and structured results, including the MCP result envelope. `hidden` and `model-only` tools do not gain script access. Extensions that require direct declarations, replace the prompt or provider requests, replace pihand tools, or disable compaction are not guaranteed compatible. Extension code runs with Pi's local authority.
+An active `direct` tool or a `codemode`/`deferred` tool can be used through Codemode without adding a provider tool declaration, including after reload. Existing Pi exposure values are unchanged. Bridged calls preserve Pi tool hooks and structured results, including the MCP result envelope. `hidden` and `model-only` tools do not gain script access. Extensions that require direct declarations, replace the prompt or provider requests, replace Pilcrow tools, or disable compaction are not guaranteed compatible. Extension code runs with Pi's local authority.
 
 #### Scenario: Eligible nested tools keep their exposure and Pi hooks
 - **WHEN** Codemode calls an active direct, codemode or deferred tool

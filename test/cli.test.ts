@@ -6,7 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { fixture, text, toolCall } from './fixture-provider.js';
 
-test('PH-01 top-level help uses ph and preserves the Pi profile override', async (t) => {
+test('PH-01 top-level help uses pc and preserves the Pi profile override', async (t) => {
   const f = await fixture(t);
   const run = await f.command(['--help']);
   assert.equal(run.code, 0, run.stderr);
@@ -51,9 +51,9 @@ function assertVersionSignals(stderr: string, outcome: 'success' | 'error') {
     ].includes(field)));
   }
   assert.ok(records[0].duration_ms >= 0);
-  assert.equal(records[1].name, 'pihand_operations_total');
+  assert.equal(records[1].name, 'pilcrow_operations_total');
   assert.equal(records[1].value, 1);
-  assert.equal(records[2].name, 'pihand_operation_duration_ms');
+  assert.equal(records[2].name, 'pilcrow_operation_duration_ms');
   assert.equal(records[2].value, records[0].duration_ms);
   assert.equal(records[3].event, 'operation_finished');
   if (outcome === 'error') assert.equal(records[3].reason, 'invalid_manifest');
@@ -85,7 +85,7 @@ test('version diagnoses invalid package identity without leaking the manifest', 
   assertVersionSignals(result.stderr, 'error');
 });
 
-test('release installed ph runs Bash and Eval', async (t) => {
+test('release installed pc runs Bash and Eval', async (t) => {
   const f = await fixture(t);
   if (process.env.PILCROW_RELEASE_SMOKE === '1') assert.ok(process.env.PILCROW_BIN, 'must use the installed entry point');
   f.script(
@@ -111,13 +111,14 @@ test('release installed ph runs Bash and Eval', async (t) => {
 });
 
 
-test('PH-11 Pilcrow diagnostics honor canonical and legacy opt-in precedence', async t => {
+test('PH-11 enables branded diagnostics only with the canonical opt-in', async t => {
   const f = await fixture(t);
+  const former = ['PI', 'HAND', '_DIAGNOSTICS'].join('');
   for (const [env, enabled] of [
-    [{ PIHAND_DIAGNOSTICS: '1' }, true],
-    [{ PILCROW_DIAGNOSTICS: '1', PIHAND_DIAGNOSTICS: '0' }, true],
-    [{ PILCROW_DIAGNOSTICS: '0', PIHAND_DIAGNOSTICS: '1' }, false],
-    [{ PILCROW_DIAGNOSTICS: '', PIHAND_DIAGNOSTICS: '1' }, false],
+    [{ [former]: '1' }, false],
+    [{ PILCROW_DIAGNOSTICS: '1', [former]: '0' }, true],
+    [{ PILCROW_DIAGNOSTICS: '0', [former]: '1' }, false],
+    [{ PILCROW_DIAGNOSTICS: '', [former]: '1' }, false],
   ] as const) {
     const run = await f.command(['--version'], { env });
     assert.equal(run.code, 0, run.stderr);
@@ -125,4 +126,17 @@ test('PH-11 Pilcrow diagnostics honor canonical and legacy opt-in precedence', a
     if (enabled) assertVersionSignals(run.stderr, 'success');
     else assert.equal(run.stderr, '');
   }
+  f.script(text('DIAGNOSTICS_OK'));
+  const run = await f.command([...f.modelArgs, '--no-session', '-p', '--', 'Check run diagnostics.'], { env: { PILCROW_DIAGNOSTICS: '1' } });
+  assert.equal(run.code, 0, run.stderr);
+  assert.equal(run.stdout, 'DIAGNOSTICS_OK\n');
+  const records = run.stderr.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line));
+  const signals = records.filter(record => record.operation === 'pilcrow.run');
+  assert.deepEqual(signals.map(record => record.signal), ['span', 'metric', 'metric', 'log']);
+  assert.equal(new Set(signals.map(record => record.run_id)).size, 1);
+  assert.equal(new Set(signals.map(record => record.operation_id)).size, 1);
+  assert.deepEqual(signals.filter(record => record.signal === 'metric').map(record => record.name),
+    ['pilcrow_operations_total', 'pilcrow_operation_duration_ms']);
+  const formerPrefix = ['pi', 'hand'].join('');
+  assert.ok(records.every(record => !record.operation?.startsWith(formerPrefix) && !record.name?.startsWith(formerPrefix)));
 });
